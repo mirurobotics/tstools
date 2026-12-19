@@ -106,11 +106,9 @@ function isDescribeCallback(node: FunctionNode): boolean {
   if (parent.type !== "CallExpression") {
     return false;
   }
-  const callee =
-    parent.callee.type === "MemberExpression"
-      ? parent.callee.object
-      : parent.callee;
-  return callee.type === "Identifier" && callee.name === "describe";
+  const { callee } = parent;
+  const target = callee.type === "MemberExpression" ? callee.object : callee;
+  return target.type === "Identifier" && target.name === "describe";
 }
 
 function countBodyLines(
@@ -140,8 +138,8 @@ function functionName(node: FunctionNode): string | undefined {
     return node.id.name;
   }
   const { parent } = node;
-  if (parent.type === "VariableDeclarator" && parent.id.type === "Identifier") {
-    return parent.id.name;
+  if (parent.type === "VariableDeclarator") {
+    return "name" in parent.id ? parent.id.name : undefined;
   }
   if (
     parent.type === "MethodDefinition" ||
