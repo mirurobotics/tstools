@@ -1,10 +1,6 @@
 import { parseArgs } from "node:util";
 
-import {
-  LintError,
-  runLint,
-  type LintOptions,
-} from "../services/lint/lint.js";
+import { LintError, runLint, type LintOptions } from "../services/lint/lint.js";
 
 class UsageError extends Error {}
 

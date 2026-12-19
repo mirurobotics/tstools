@@ -1,4 +1,4 @@
-import { spawnSync, type SpawnSyncReturns } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,13 +9,12 @@ vi.mock("node:child_process", () => ({ spawnSync: vi.fn() }));
 
 const PATHS = ["src", "tests"];
 
-function exitWith(status: number, error?: Error): SpawnSyncReturns<Buffer> {
-  const empty = Buffer.alloc(0);
+function exitWith(status: number, error?: Error): ReturnType<typeof spawnSync> {
   return {
     pid: 1,
     output: [],
-    stdout: empty,
-    stderr: empty,
+    stdout: "",
+    stderr: "",
     status,
     signal: null,
     error,
