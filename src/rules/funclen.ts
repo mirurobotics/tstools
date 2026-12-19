@@ -5,9 +5,7 @@ const FLAT_LITERAL =
   ":matches(ArrayExpression, ObjectExpression):not(:has(:function))";
 
 type FunctionType =
-  | "ArrowFunctionExpression"
-  | "FunctionDeclaration"
-  | "FunctionExpression";
+  "ArrowFunctionExpression" | "FunctionDeclaration" | "FunctionExpression";
 type FunctionNode = Extract<Rule.Node, { type: FunctionType }>;
 type Body = Extract<FunctionNode["body"], { type: "BlockStatement" }>;
 
