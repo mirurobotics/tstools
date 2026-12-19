@@ -1,0 +1,33 @@
+{
+  "name": "tstools",
+  "version": "0.0.0",
+  "description": "Shared JavaScript and TypeScript development tools for Miru repositories.",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "tstools": "dist/main.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "prepare": "tsc -p tsconfig.build.json",
+    "lint": "node dist/main.js lint",
+    "test": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "prettier": "^3.10.3",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.76.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "vitest": "^5.1.2"
+  }
+}
