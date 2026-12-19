@@ -1,0 +1,17 @@
+name: PR Description
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, synchronize, reopened, labeled, unlabeled]
+  # Lets the check be required: the job skips (passes) in the merge queue.
+  merge_group:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  pr-description:
+    # yamllint disable-line rule:line-length
+    uses: mirurobotics/workflows/.github/workflows/pr-description.yml@dd460a63d5a82308d4353012673d7f4a0749ad32
