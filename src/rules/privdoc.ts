@@ -58,7 +58,7 @@ const PASS_THROUGH_TYPES = new Set([
 ]);
 const SEPARATORS = new Set([",", ";"]);
 const TYPE_TAG =
-  /^[\s*]*(?:@(?:import|satisfies|template|type|typedef)\b|@(?:arg|argument|param)\s+\[?[\w$.]+\]?\s*$|@returns?\s*$|$)/u;
+  /^[\s*]*(?:@(?:callback|enum|import|satisfies|template|this|type|typedef)\b|@(?:arg|argument|param|prop|property)\s+\[?[\w$.]+(?:=[^\]]*)?\]?\s*$|@returns?\s*$|$)/u;
 const TYPE_EXPRESSION = /\{(?!@)[^{}]*\}/gu;
 
 export const privdoc: Rule.RuleModule = {
