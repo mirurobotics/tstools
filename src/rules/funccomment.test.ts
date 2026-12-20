@@ -33,6 +33,7 @@ ruleTester.run("funccomment", funccomment, {
       "function untyped() {",
       "  /* eslint-enable no-console */",
       '  /* eslint no-console: "off" */',
+      "  /* global window */",
       "  // @ts-expect-error untyped",
       "  call(1);",
       "}",
@@ -132,6 +133,15 @@ ruleTester.run("funccomment", funccomment, {
       code: source(
         "function run() {",
         "  // eslint can't see this is narrowed.",
+        "  call();",
+        "}",
+      ),
+      errors: [{ messageId: "inBody", line: 2 }],
+    },
+    {
+      code: source(
+        "function run() {",
+        "  // eslint-disable no-console",
         "  call();",
         "}",
       ),

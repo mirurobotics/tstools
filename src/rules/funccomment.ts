@@ -3,9 +3,23 @@ import type { Rule, SourceCode } from "eslint";
 import { isDescribeCallback } from "./describe.js";
 
 type Comment = ReturnType<SourceCode["getAllComments"]>[number];
+type Block = Extract<Rule.Node, { type: "BlockStatement" }>;
 
-const DIRECTIVE = /^\s*(?:eslint-disable|eslint-enable|@ts-|prettier-ignore)/u;
-const CONFIG_DIRECTIVE = /^\s*eslint\s/u;
+const TOOL_DIRECTIVE = /^\s*(?:@ts-|prettier-ignore)/u;
+const LINE_LABELS = new Set([
+  "eslint-disable-line",
+  "eslint-disable-next-line",
+]);
+const BLOCK_LABELS = new Set([
+  ...LINE_LABELS,
+  "eslint",
+  "eslint-disable",
+  "eslint-enable",
+  "eslint-env",
+  "exported",
+  "global",
+  "globals",
+]);
 
 export const funccomment: Rule.RuleModule = {
   meta: {
@@ -19,7 +33,7 @@ export const funccomment: Rule.RuleModule = {
   create(context) {
     const bodies: Rule.Node[] = [];
     return {
-      ":function > BlockStatement": (node: Rule.Node): void => {
+      ":function > BlockStatement": (node: Block): void => {
         if (!isDescribeCallback(node.parent)) {
           bodies.push(node);
         }
@@ -59,10 +73,9 @@ function reportedComments(
 }
 
 function isDirective(comment: Comment): boolean {
-  return (
-    DIRECTIVE.test(comment.value) ||
-    (comment.type === "Block" && CONFIG_DIRECTIVE.test(comment.value))
-  );
+  const [label = ""] = comment.value.trim().split(/\s/u, 1);
+  const labels = comment.type === "Block" ? BLOCK_LABELS : LINE_LABELS;
+  return labels.has(label) || TOOL_DIRECTIVE.test(comment.value);
 }
 
 function isContinuation(
