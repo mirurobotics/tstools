@@ -37,17 +37,21 @@ const TAG_ARGUMENTS = new Map([
 const TAG_START = /(?=@\w)/u;
 const TAG_LINE = /^[\s*]*(?:@(\w+)(?:\s+(\S(?:.*\S)?))?\s*)?$/u;
 const TYPE_EXPRESSION = /\{(?!@)(?:[^{}"'`]|"[^"]*"|'[^']*'|`[^`]*`)*\}/gu;
+const QUOTED = /"[^"\n]*"|'[^'\n]*'|`[^`\n]*`/gu;
 
 export function isTypeAnnotation(comment: Comment): boolean {
-  const segments = withoutTypes(comment.value)
-    .split("\n")
-    .flatMap((line) => line.split(TAG_START));
+  const text = withoutTypes(comment.value).replace(QUOTED, emptyQuotes);
+  const segments = text.split("\n").flatMap((line) => line.split(TAG_START));
   return isDoc(comment) && segments.every(isTypeLine);
 }
 
 function withoutTypes(text: string): string {
   const stripped = text.replace(TYPE_EXPRESSION, "");
   return stripped === text ? text : withoutTypes(stripped);
+}
+
+function emptyQuotes(quoted: string): string {
+  return quoted.charAt(0).repeat(2);
 }
 
 function isTypeLine(line: string): boolean {

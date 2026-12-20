@@ -1,5 +1,6 @@
 import type { Rule, SourceCode } from "eslint";
 
+import { isRuleNode } from "./binding.js";
 import { isDescribeCallback } from "./describe.js";
 
 export type Comment = ReturnType<SourceCode["getAllComments"]>[number];
@@ -109,10 +110,6 @@ export function isInBody(sourceCode: SourceCode, comment: Comment): boolean {
   const node = sourceCode.getNodeByRangeIndex(start);
   const body = isRuleNode(node) ? enclosingBody(node) : null;
   return body !== null && !isDescribeCallback(body.parent);
-}
-
-export function isRuleNode(node: object | null): node is Rule.Node {
-  return node !== null && "parent" in node;
 }
 
 export function isInFunctionBody(node: Rule.Node): boolean {

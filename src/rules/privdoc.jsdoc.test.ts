@@ -26,6 +26,8 @@ ruleTester.run("privdoc", privdoc, {
     source(
       '/** @import { Job } from "./job.js" */',
       "const retries = 3;",
+      '/** @import { Task } from "@acme/jobs" */',
+      "const limit = 3;",
       "/** @satisfies {Config} */",
       "const config = {};",
       "/** @template K, V */",
@@ -43,12 +45,13 @@ ruleTester.run("privdoc", privdoc, {
       " * @param {number} value",
       " * @param {number} [retries=3]",
       " * @param {number[]} [delays=[]]",
+      ' * @param {string} [owner="@admin"]',
       " * @arg {object} [options]",
       " * @argument {number} options.timeout",
       " * @returns {number}",
       " * @return {number}",
       " */",
-      "function double(value, retries, delays) {}",
+      "function double(value, retries, delays, owner) {}",
     ),
     source(
       "/** @type {",

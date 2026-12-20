@@ -1,4 +1,4 @@
-import type { Scope, SourceCode } from "eslint";
+import type { Rule, Scope, SourceCode } from "eslint";
 
 type Identifier = Scope.Definition["name"];
 type Node = Parameters<SourceCode["getAncestors"]>[0];
@@ -36,6 +36,10 @@ export function isInAmbientContext(
 
 function isDeclared(node: Node): boolean {
   return "declare" in node && node.declare === true;
+}
+
+export function isRuleNode(node: object | null): node is Rule.Node {
+  return node !== null && "parent" in node;
 }
 
 export function isModuleScope(scope: Scope.Scope): boolean {

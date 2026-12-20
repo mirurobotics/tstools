@@ -131,6 +131,16 @@ ruleTester.run("privdoc", privdoc, {
       "  export const api = run;",
       "}",
     ),
+    source(
+      "namespace Outer {",
+      "  namespace Inner {",
+      "    /** Runs the job. */",
+      "    export function run() {}",
+      "  }",
+      "  export const api = Inner;",
+      "}",
+      "export { Outer };",
+    ),
   ],
   invalid: [
     {

@@ -3,13 +3,13 @@ import type { AST, Rule, Scope, SourceCode } from "eslint";
 import {
   isDeclarationFile,
   isInAmbientContext,
+  isRuleNode,
   isTypeWrapper,
 } from "./binding.js";
 import {
   type Comment,
   isDirective,
   isInFunctionBody,
-  isRuleNode,
   leadingRun,
 } from "./comments.js";
 import { isExportsMember } from "./commonjs.js";
@@ -164,9 +164,11 @@ function isExported(
     return false;
   }
   seen.add(variable);
-  return variable.references.some((reference) =>
+  const isExport = variable.references.some((reference) =>
     isExportedReference(sourceCode, reference, seen),
   );
+  seen.delete(variable);
+  return isExport;
 }
 
 function isExportedReference(
