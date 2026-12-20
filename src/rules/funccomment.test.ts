@@ -216,6 +216,23 @@ ruleTester.run("funccomment", funccomment, {
     },
     {
       code: source(
+        "function registerTests() {",
+        "  // Setup.",
+        '  describe("job", () => {',
+        '    it("retries", () => {',
+        "      // Start.",
+        "      call();",
+        "    });",
+        "  });",
+        "}",
+      ),
+      errors: [
+        { messageId: "inBody", line: 2 },
+        { messageId: "inBody", line: 5 },
+      ],
+    },
+    {
+      code: source(
         "function View() {",
         "  return (",
         "    <div>",
