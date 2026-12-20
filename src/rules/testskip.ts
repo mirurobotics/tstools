@@ -1,7 +1,7 @@
 import type { JSSyntaxElement, Rule, Scope, SourceCode } from "eslint";
 
 import { isImportedOrGlobal, isTypeWrapper } from "./binding.js";
-import { isCallbackOf, rootCallee } from "./describe.js";
+import { rootCallee } from "./describe.js";
 
 type Member = Extract<Rule.Node, { type: "MemberExpression" }>;
 type CallbackType = "ArrowFunctionExpression" | "FunctionExpression";
@@ -11,6 +11,7 @@ type ContextParam = Extract<Parameter, { type: "Identifier" }>;
 type Pattern = Extract<Parameter, { type: "ObjectPattern" }>;
 type PatternProperty = Pattern["properties"][number];
 type ReferenceIdentifier = Scope.Reference["identifier"];
+type Identifier = Scope.Definition["name"];
 
 interface Skip {
   node: JSSyntaxElement;
@@ -63,16 +64,12 @@ function aliasIdentifiers(sourceCode: SourceCode): ReferenceIdentifier[] {
     .flatMap((scope) => scope.references)
     .map((reference) => reference.identifier)
     .filter((identifier) => identifier.type === "Identifier")
-    .filter(
-      (identifier) =>
-        SKIP_ALIASES.has(identifier.name) &&
-        isImportedOrGlobal(sourceCode, identifier),
-    );
+    .filter((identifier) => isTestName(sourceCode, identifier, SKIP_ALIASES));
 }
 
 function contextSkips(sourceCode: SourceCode, callback: Callback): Skip[] {
   const [param] = callback.params;
-  if (param === undefined || !isTestCallback(callback)) {
+  if (param === undefined || !isTestCallback(sourceCode, callback)) {
     return [];
   }
   switch (param.type) {
@@ -85,11 +82,14 @@ function contextSkips(sourceCode: SourceCode, callback: Callback): Skip[] {
   }
 }
 
-function isTestCallback(node: Callback): boolean {
+function isTestCallback(sourceCode: SourceCode, node: Callback): boolean {
+  const { parent } = node;
+  if (parent.type !== "CallExpression" || CALL_TYPES.has(parent.callee.type)) {
+    return false;
+  }
+  const root = rootCallee(parent.callee);
   return (
-    node.parent.type === "CallExpression" &&
-    !CALL_TYPES.has(node.parent.callee.type) &&
-    isCallbackOf(node, CONTEXT_CALLEES)
+    root.type === "Identifier" && isTestName(sourceCode, root, CONTEXT_CALLEES)
   );
 }
 
@@ -157,9 +157,18 @@ function modifierName(
   }
   const isModifier =
     SKIP_MODIFIERS.has(property.name) &&
-    TEST_CALLEES.has(root.name) &&
-    isImportedOrGlobal(sourceCode, root);
+    isTestName(sourceCode, root, TEST_CALLEES);
   return isModifier ? `${root.name}.${property.name}` : undefined;
+}
+
+function isTestName(
+  sourceCode: SourceCode,
+  identifier: Identifier,
+  names: ReadonlySet<string>,
+): boolean {
+  return (
+    names.has(identifier.name) && isImportedOrGlobal(sourceCode, identifier)
+  );
 }
 
 function report(

@@ -59,6 +59,15 @@ ruleTester.run("testskip", testskip, {
     "for (const test of cases) { if (test.skip) continue; }",
     "steps.filter((it) => !it.skip);",
     "const xtest = split(data);",
+    source(
+      "const test = base.extend({});",
+      'test("runs", (ctx) => ctx.skip());',
+      'test.skip("runs", () => {});',
+    ),
+    source(
+      "function it(name, cb) { cb({ skip() {} }); }",
+      'it("works", (ctx) => ctx.skip());',
+    ),
   ],
   invalid: [
     {
