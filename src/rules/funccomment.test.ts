@@ -42,6 +42,8 @@ ruleTester.run("funccomment", funccomment, {
       "  call(1);",
       "  /** @ts-expect-error untyped */",
       "  call(2);",
+      "  /// @ts-expect-error untyped",
+      "  call(3);",
       "}",
     ),
     source(
