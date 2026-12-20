@@ -26,11 +26,12 @@ export const mutableglobal: Rule.RuleModule = {
         ) {
           return;
         }
-        for (const variable of context.sourceCode.getDeclaredVariables(node)) {
+        const variables = context.sourceCode.getDeclaredVariables(node);
+        for (const identifier of variables.flatMap((v) => v.identifiers)) {
           context.report({
-            node: variable.identifiers[0],
+            node: identifier,
             messageId: "mutableGlobal",
-            data: { name: variable.name },
+            data: { name: identifier.name },
           });
         }
       },
