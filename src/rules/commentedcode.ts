@@ -66,10 +66,10 @@ function areCode(parsed: SourceCode, statements: Statement[]): boolean {
   const code = statements.filter(
     (statement) => statement.type !== "EmptyStatement",
   );
-  return (
-    code.length > 0 &&
-    code.every((statement) => isCodeStatement(parsed, statement))
-  );
+  if (code.length === 0) {
+    return false;
+  }
+  return code.every((statement) => isCodeStatement(parsed, statement));
 }
 
 function isCodeStatement(parsed: SourceCode, statement: Statement): boolean {
@@ -79,13 +79,17 @@ function isCodeStatement(parsed: SourceCode, statement: Statement): boolean {
   if (statement.type === "BlockStatement") {
     return areCode(parsed, statement.body);
   }
-  if (
-    statement.type === "ExpressionStatement" &&
-    BARE_VALUES.has(statement.expression.type)
-  ) {
+  if (isBareValue(statement)) {
     return false;
   }
   return CODE_END.test(parsed.getText(statement));
+}
+
+function isBareValue(statement: Statement): boolean {
+  if (statement.type !== "ExpressionStatement") {
+    return false;
+  }
+  return BARE_VALUES.has(statement.expression.type);
 }
 
 function runLocation(

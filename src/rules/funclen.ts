@@ -12,6 +12,8 @@ type FunctionType =
   "ArrowFunctionExpression" | "FunctionDeclaration" | "FunctionExpression";
 type FunctionNode = Extract<Rule.Node, { type: FunctionType }>;
 type Body = Extract<FunctionNode["body"], { type: "BlockStatement" }>;
+type KeyedType = "MethodDefinition" | "Property" | "PropertyDefinition";
+type KeyedNode = Extract<Rule.Node, { type: KeyedType }>;
 
 export const funclen: Rule.RuleModule = {
   meta: {
@@ -50,10 +52,10 @@ function isNested(
   node: Rule.Node,
   outer: Rule.Node | undefined,
 ): boolean {
-  return (
-    outer !== undefined &&
-    sourceCode.getRange(node)[1] <= sourceCode.getRange(outer)[1]
-  );
+  if (outer === undefined) {
+    return false;
+  }
+  return sourceCode.getRange(node)[1] <= sourceCode.getRange(outer)[1];
 }
 
 function skippedLines(
@@ -154,13 +156,13 @@ function functionName(node: FunctionNode): string | undefined {
   if (parent.type === "VariableDeclarator") {
     return "name" in parent.id ? parent.id.name : undefined;
   }
-  if (
-    parent.type !== "MethodDefinition" &&
-    parent.type !== "Property" &&
-    parent.type !== "PropertyDefinition"
-  ) {
-    return undefined;
+  if (parent.type === "MethodDefinition" || parent.type === "Property") {
+    return keyName(parent);
   }
+  return parent.type === "PropertyDefinition" ? keyName(parent) : undefined;
+}
+
+function keyName(parent: KeyedNode): string | undefined {
   if (parent.computed || !("name" in parent.key)) {
     return undefined;
   }

@@ -30,12 +30,11 @@ export const errfmt: Rule.RuleModule = {
   create(context) {
     const checkCall = (node: CallNode): void => {
       const [message] = node.arguments;
+      if (message === undefined) {
+        return;
+      }
       const reference = constructedClass(context.sourceCode, node);
-      if (
-        message !== undefined &&
-        reference !== null &&
-        isErrorClass(reference)
-      ) {
+      if (reference !== null && isErrorClass(reference)) {
         checkMessage(context, message);
       }
     };
@@ -62,11 +61,10 @@ function isErrorClass(reference: ClassReference): boolean {
     case "Identifier":
       return isErrorClassName(reference.name);
     case "MemberExpression":
-      return (
-        !reference.computed &&
-        reference.property.type === "Identifier" &&
-        isErrorClassName(reference.property.name)
-      );
+      if (reference.computed || reference.property.type !== "Identifier") {
+        return false;
+      }
+      return isErrorClassName(reference.property.name);
     default:
       return false;
   }

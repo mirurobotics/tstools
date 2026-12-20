@@ -73,11 +73,10 @@ function assertedReceiver(node: Call): string | undefined {
 
 function assertedValue(node: Call): Operand | undefined {
   const { callee } = node;
-  if (
-    callee.type !== "MemberExpression" ||
-    callee.computed ||
-    callee.property.type !== "Identifier"
-  ) {
+  if (callee.type !== "MemberExpression" || callee.computed) {
+    return undefined;
+  }
+  if (callee.property.type !== "Identifier") {
     return undefined;
   }
   const method = callee.property.name;
@@ -92,13 +91,14 @@ function assertedValue(node: Call): Operand | undefined {
 }
 
 function isExpect(node: Operand): boolean {
-  return (
-    isIdentifier(node, "expect") ||
-    (node.type === "MemberExpression" &&
-      !node.computed &&
-      isIdentifier(node.property, "soft") &&
-      isIdentifier(node.object, "expect"))
-  );
+  if (isIdentifier(node, "expect")) {
+    return true;
+  }
+  if (node.type !== "MemberExpression" || node.computed) {
+    return false;
+  }
+  const { object, property } = node;
+  return isIdentifier(property, "soft") && isIdentifier(object, "expect");
 }
 
 function isIdentifier(

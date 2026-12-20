@@ -46,16 +46,24 @@ function reportedComment(
   if (first === undefined || last === undefined) {
     return undefined;
   }
-  if (
-    isHeader(sourceCode, first) ||
-    isInBody(sourceCode, first) ||
-    isTrailing(sourceCode, first) ||
-    isAbove(sourceCode, last) ||
-    isAloneInBraces(sourceCode, first, last)
-  ) {
+  if (isAllowed(sourceCode, first, last)) {
     return undefined;
   }
   return run.find((comment) => !isDirective(comment));
+}
+
+function isAllowed(
+  sourceCode: SourceCode,
+  first: Comment,
+  last: Comment,
+): boolean {
+  if (isHeader(sourceCode, first) || isInBody(sourceCode, first)) {
+    return true;
+  }
+  if (isTrailing(sourceCode, first) || isAbove(sourceCode, last)) {
+    return true;
+  }
+  return isAloneInBraces(sourceCode, first, last);
 }
 
 function isHeader(sourceCode: SourceCode, comment: Comment): boolean {
