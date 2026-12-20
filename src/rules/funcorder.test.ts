@@ -197,6 +197,20 @@ ruleTester.run("funcorder", funcorder, {
     },
     {
       code: source(
+        "const helper = (() => 1) satisfies () => number;",
+        "function main() {",
+        "  return helper();",
+        "}",
+      ),
+      errors: [
+        {
+          message: "function `helper` should be below its last caller `main`",
+          line: 1,
+        },
+      ],
+    },
+    {
+      code: source(
         "function helper() {}",
         "function a() {",
         "  helper();",

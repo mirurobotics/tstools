@@ -1,5 +1,7 @@
 import type { Rule, Scope, SourceCode } from "eslint";
 
+import { outermostAssertion } from "./funclen.js";
+
 type FunctionType =
   "ArrowFunctionExpression" | "FunctionDeclaration" | "FunctionExpression";
 type FunctionNode = Extract<Rule.Node, { type: FunctionType }>;
@@ -123,10 +125,10 @@ function classOwner(node: Rule.Node | null): Owner | undefined {
 }
 
 function topLevelName(node: FunctionNode): string | undefined {
-  const { parent } = node;
   if (node.type === "FunctionDeclaration") {
-    return isTopLevel(parent) ? node.id?.name : undefined;
+    return isTopLevel(node.parent) ? node.id?.name : undefined;
   }
+  const { parent } = outermostAssertion(node);
   if (parent.type !== "VariableDeclarator") {
     return undefined;
   }
@@ -162,27 +164,29 @@ function addReferenceCallees(
   byNode: NodeIndex,
 ): void {
   for (const callee of definitions) {
-    for (const variable of declaredVariables(sourceCode, callee)) {
-      for (const reference of variable.references) {
-        if (reference.isRead()) {
-          callerOf(byNode, reference.from)?.callees.add(callee);
-        }
-      }
+    for (const reference of readReferences(sourceCode, callee)) {
+      callerOf(byNode, reference.from)?.callees.add(callee);
     }
   }
 }
 
-function declaredVariables(
+function readReferences(
   sourceCode: SourceCode,
   definition: Definition,
-): Scope.Variable[] {
+): Scope.Reference[] {
   const { node, key, owner } = definition;
   if (owner !== undefined) {
     return [];
   }
-  const declaration = node.type === "FunctionDeclaration" ? node : node.parent;
-  const variables = sourceCode.getDeclaredVariables(declaration);
-  return variables.filter((variable) => variable.name === key);
+  const declaration =
+    node.type === "FunctionDeclaration"
+      ? node
+      : outermostAssertion(node).parent;
+  return sourceCode
+    .getDeclaredVariables(declaration)
+    .filter((variable) => variable.name === key)
+    .flatMap((variable) => variable.references)
+    .filter((reference) => reference.isRead());
 }
 
 function callerOf(
@@ -205,10 +209,8 @@ function addMemberCallees(
 ): void {
   for (const member of members) {
     const caller = memberCaller(byNode, member);
-    if (caller !== undefined) {
-      for (const callee of methodsNamed(definitions, caller, member)) {
-        caller.callees.add(callee);
-      }
+    for (const callee of methodsNamed(definitions, caller, member)) {
+      caller?.callees.add(callee);
     }
   }
 }
@@ -233,10 +235,10 @@ function isReceiver(node: Rule.Node): boolean {
 
 function methodsNamed(
   definitions: Definition[],
-  caller: Definition,
+  caller: Definition | undefined,
   member: MemberNode,
 ): Definition[] {
-  const { owner, isStatic } = caller;
+  const owner = caller?.owner;
   const key = memberName(member);
   if (owner === undefined || key === undefined) {
     return [];
@@ -245,7 +247,7 @@ function methodsNamed(
     (definition) =>
       definition.owner?.node === owner.node &&
       definition.key === key &&
-      definition.isStatic === isStatic,
+      definition.isStatic === caller?.isStatic,
   );
 }
 
@@ -289,11 +291,10 @@ function reachableFrom(start: Definition): Set<Definition> {
   const reached = new Set<Definition>();
   const pending = [start];
   for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
-    for (const callee of next.callees) {
-      if (!reached.has(callee)) {
-        reached.add(callee);
-        pending.push(callee);
-      }
+    const unseen = [...next.callees].filter((callee) => !reached.has(callee));
+    for (const callee of unseen) {
+      reached.add(callee);
+      pending.push(callee);
     }
   }
   return reached;
