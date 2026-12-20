@@ -5,7 +5,7 @@ import { isDescribeCallback } from "./describe.js";
 type Comment = ReturnType<SourceCode["getAllComments"]>[number];
 type Block = Extract<Rule.Node, { type: "BlockStatement" }>;
 
-const TOOL_DIRECTIVE = /^\s*(?:@ts-|prettier-ignore)/u;
+const TOOL_DIRECTIVE = /^[/*]*\s*(?:@ts-|prettier-ignore(?:\s|$))/u;
 const LINE_LABELS = new Set([
   "eslint-disable-line",
   "eslint-disable-next-line",

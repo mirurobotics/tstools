@@ -36,6 +36,8 @@ ruleTester.run("funccomment", funccomment, {
       "  /* global window */",
       "  // @ts-expect-error untyped",
       "  call(1);",
+      "  /** @ts-expect-error untyped */",
+      "  call(2);",
       "}",
     ),
     source(
@@ -142,6 +144,15 @@ ruleTester.run("funccomment", funccomment, {
       code: source(
         "function run() {",
         "  // eslint-disable no-console",
+        "  call();",
+        "}",
+      ),
+      errors: [{ messageId: "inBody", line: 2 }],
+    },
+    {
+      code: source(
+        "function run() {",
+        "  // prettier-ignored because it is short.",
         "  call();",
         "}",
       ),
