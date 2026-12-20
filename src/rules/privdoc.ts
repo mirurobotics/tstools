@@ -52,6 +52,7 @@ const EXPORT_PARENTS = new Set([
 ]);
 const PASS_THROUGH_TYPES = new Set([
   "ArrayExpression",
+  "LogicalExpression",
   "ObjectExpression",
   "SpreadElement",
 ]);
@@ -174,6 +175,9 @@ function isExportedValue(
 function isWrapping(parent: Rule.Node, node: Rule.Node): boolean {
   if (parent.type === "Property") {
     return parent.value === node;
+  }
+  if (parent.type === "ConditionalExpression") {
+    return parent.test !== node;
   }
   return isTypeWrapper(parent) || PASS_THROUGH_TYPES.has(parent.type);
 }

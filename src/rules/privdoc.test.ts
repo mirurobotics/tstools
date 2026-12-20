@@ -135,6 +135,13 @@ ruleTester.run("privdoc", privdoc, {
       "const jobs = { run };",
       "export const api = { ...jobs };",
     ),
+    source(
+      "/** Runs the job. */",
+      "function run() {}",
+      "/** Stops the job. */",
+      "function stop() {}",
+      "export const job = enabled ? run : (custom ?? stop);",
+    ),
   ],
   invalid: [
     {
@@ -226,6 +233,14 @@ ruleTester.run("privdoc", privdoc, {
         "/** Internal key. */",
         "const secret = Symbol();",
         "export const api = { [secret]: true };",
+      ),
+      errors: [outsideApi(1)],
+    },
+    {
+      code: source(
+        "/** Whether jobs run. */",
+        "const enabled = true;",
+        "export const job = enabled ? run : stop;",
       ),
       errors: [outsideApi(1)],
     },
