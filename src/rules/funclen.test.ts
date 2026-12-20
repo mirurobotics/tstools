@@ -130,6 +130,14 @@ ruleTester.run("funclen", funclen, {
       "  } satisfies Config;",
       "}",
     ),
+    source(
+      "function chained() {",
+      statements(29),
+      "  return {",
+      "    a: 1,",
+      "  } as const satisfies Config;",
+      "}",
+    ),
     {
       code: source(
         "function Styled() {",
@@ -150,6 +158,20 @@ ruleTester.run("funclen", funclen, {
     source('describe.each`a`("suite", () => {', statements(31), "});"),
   ],
   invalid: [
+    {
+      code: source(
+        "function typedLiteral() {",
+        statements(26),
+        "  return {",
+        "    a: 1,",
+        "  } satisfies Record<",
+        "    string,",
+        "    number",
+        "  >;",
+        "}",
+      ),
+      errors: [{ message: "function `typedLiteral` is 31 lines (limit 30)" }],
+    },
     {
       code: source("function long() {", statements(31), "}"),
       errors: [{ message: "function `long` is 31 lines (limit 30)" }],
