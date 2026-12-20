@@ -3,12 +3,12 @@ import type { Rule, SourceCode } from "eslint";
 import type { Comment } from "./comments.js";
 import { isDoc } from "./doclen.js";
 import { isInBody } from "./funccomment.js";
+import { EXPORTS } from "./funcorder.js";
 
 type Declarator = Extract<Rule.Node, { type: "VariableDeclarator" }>;
 type MemberKey = Extract<Rule.Node, { type: "MethodDefinition" }>["key"];
 type NameNode = Declarator["id"] | MemberKey | null | undefined;
 
-const EXPORTS = new Set(["ExportDefaultDeclaration", "ExportNamedDeclaration"]);
 const FILLER_WORDS = new Set([
   "a",
   "an",
