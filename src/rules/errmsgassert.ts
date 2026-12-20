@@ -122,15 +122,6 @@ function isMessageProperty(node: Call): boolean {
   return name !== undefined && value !== undefined && isMessageString(name);
 }
 
-function isErrorValue(node: Argument): boolean {
-  return (
-    hasMessageKey(node) ||
-    (node.type === "NewExpression" &&
-      node.arguments.length > 0 &&
-      isErrorClass(node.callee))
-  );
-}
-
 function assertTexts(node: Call, method: string, isChai: boolean): Argument[] {
   if (THROW_ASSERTS.has(method)) {
     return isChai
@@ -196,13 +187,16 @@ function isText(node: Argument): boolean {
 }
 
 function isMessageMatcher(node: Argument): boolean {
-  if (node.type === "Literal") {
-    return "regex" in node;
-  }
-  if (node.type === "NewExpression") {
-    return node.arguments.length > 0;
-  }
-  return hasMessageKey(node);
+  return (node.type === "Literal" && "regex" in node) || isErrorValue(node);
+}
+
+function isErrorValue(node: Argument): boolean {
+  return (
+    hasMessageKey(node) ||
+    (node.type === "NewExpression" &&
+      node.arguments.length > 0 &&
+      isErrorClass(node.callee))
+  );
 }
 
 function hasMessageKey(node: Argument): boolean {

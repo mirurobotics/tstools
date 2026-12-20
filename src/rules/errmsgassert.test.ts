@@ -37,6 +37,7 @@ ruleTester.run("errmsgassert", errmsgassert, {
     "assert.throws(run, RangeError);",
     'assert.throws(run, { code: "E_RUN" });',
     "assert.throws(run, new RangeError());",
+    'expect(run).toThrow(new Point("x"));',
     "assert.ok(err.code, err.message);",
     "assert.equal(err.code, 1, err.message);",
     "assert.fail(err.message);",
