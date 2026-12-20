@@ -1,16 +1,11 @@
 import type { Rule } from "eslint";
 
-import type { TypeWrapperType } from "./binding.js";
+import type { TypeWrapper } from "./binding.js";
 import { isTypeWrapper } from "./binding.js";
 import { EQUALITY_MATCHERS, isAssert, isExpect } from "./expect.js";
 
 type Call = Extract<Rule.Node, { type: "CallExpression" }>;
-type Operand = Call["arguments"][number] | Call["callee"] | TypeWrapper;
-
-interface TypeWrapper {
-  type: TypeWrapperType;
-  expression: Operand;
-}
+type Operand = Call["arguments"][number] | Call["callee"] | TypeWrapper<Operand>;
 
 interface Tally {
   first: Call;

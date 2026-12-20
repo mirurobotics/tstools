@@ -10,7 +10,12 @@ const WRAPPER_TYPES = [
   "TSTypeAssertion",
 ] as const;
 
-export type TypeWrapperType = (typeof WRAPPER_TYPES)[number];
+type TypeWrapperType = (typeof WRAPPER_TYPES)[number];
+
+export interface TypeWrapper<T> {
+  type: TypeWrapperType;
+  expression: T;
+}
 
 const MODULE_BLOCKS = new Set<string>(["Program", "TSModuleDeclaration"]);
 const TYPE_WRAPPERS: ReadonlySet<string> = new Set(WRAPPER_TYPES);

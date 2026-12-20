@@ -1,6 +1,6 @@
 import type { Rule } from "eslint";
 
-import type { TypeWrapperType } from "./binding.js";
+import type { TypeWrapper } from "./binding.js";
 import { isTypeWrapper } from "./binding.js";
 import { isAssert, isExpect } from "./expect.js";
 
@@ -10,12 +10,7 @@ type Argument = Call["arguments"][number];
 type Key = Extract<Rule.Node, { type: "MemberExpression" }>["property"];
 type ObjectLiteral = Extract<Rule.Node, { type: "ObjectExpression" }>;
 type Entry = ObjectLiteral["properties"][number];
-type Operand = Argument | Callee | Key | TypeWrapper;
-
-interface TypeWrapper {
-  type: TypeWrapperType;
-  expression: Operand;
-}
+type Operand = Argument | Callee | Key | TypeWrapper<Operand>;
 
 const THROW_MATCHERS = new Set(["toThrow", "toThrowError"]);
 const SNAPSHOT_MATCHERS = new Set([
