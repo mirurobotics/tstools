@@ -31,6 +31,7 @@ ruleTester.run("funccomment", funccomment, {
     source(
       "function untyped() {",
       "  /* eslint-enable no-console */",
+      '  /* eslint no-console: "off" */',
       "  // @ts-expect-error untyped",
       "  call(1);",
       "}",

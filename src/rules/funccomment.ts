@@ -2,7 +2,7 @@ import type { Rule, SourceCode } from "eslint";
 
 type Comment = ReturnType<SourceCode["getAllComments"]>[number];
 
-const DIRECTIVE = /^\s*(?:eslint-disable|eslint-enable|@ts-|prettier-ignore)/u;
+const DIRECTIVE = /^\s*(?:eslint\b|@ts-|prettier-ignore)/u;
 
 export const funccomment: Rule.RuleModule = {
   meta: {
