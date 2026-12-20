@@ -175,8 +175,12 @@ ruleTester.run("privdoc", privdoc, {
         "function double(value) {}",
         "/** @template T The element type. */",
         "function first(items) {}",
+        "/** @returns Nothing. */",
+        "function stop() {}",
+        "/** @param retries=3 Number of retries. */",
+        "function retry(retries) {}",
       ),
-      errors: [outsideApi(1), outsideApi(3)],
+      errors: [outsideApi(1), outsideApi(3), outsideApi(5), outsideApi(7)],
     },
     {
       code: source(
