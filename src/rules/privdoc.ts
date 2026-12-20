@@ -8,6 +8,8 @@ import {
   type Comment,
 } from "./comments.js";
 
+type Identifier = Extract<Rule.Node, { type: "Identifier" }>;
+
 const MEMBER_TYPES = new Set([
   "AccessorProperty",
   "MethodDefinition",
@@ -114,7 +116,7 @@ function isPrivateMember(member: Rule.Node): boolean {
 
 function isExported(variable: Scope.Variable): boolean {
   return variable.references.some(({ identifier }) =>
-    EXPORT_PARENTS.has((identifier as Rule.Node).parent.type),
+    EXPORT_PARENTS.has((identifier as Identifier).parent.type),
   );
 }
 
