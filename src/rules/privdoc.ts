@@ -9,6 +9,7 @@ import {
 } from "./comments.js";
 
 type Identifier = Extract<Rule.Node, { type: "Identifier" }>;
+type Member = Extract<Rule.Node, { type: "MemberExpression" }>;
 
 const MEMBER_TYPES = new Set([
   "AccessorProperty",
@@ -45,7 +46,9 @@ const EXPORT_PARENTS = new Set([
   "ExportSpecifier",
   "TSExportAssignment",
 ]);
-const WRAPPERS = new Set([
+const VALUE_WRAPPERS = new Set([
+  "ObjectExpression",
+  "Property",
   "TSAsExpression",
   "TSNonNullExpression",
   "TSSatisfiesExpression",
@@ -132,9 +135,37 @@ function isExportedValue(node: Rule.Node): boolean {
   if (parent === null) {
     return false;
   }
-  return WRAPPERS.has(parent.type)
-    ? isExportedValue(parent)
-    : EXPORT_PARENTS.has(parent.type);
+  if (VALUE_WRAPPERS.has(parent.type)) {
+    return isExportedValue(parent);
+  }
+  return EXPORT_PARENTS.has(parent.type) || isExportsAssignment(parent);
+}
+
+function isExportsAssignment(node: Rule.Node): boolean {
+  return (
+    node.type === "AssignmentExpression" &&
+    isExportsTarget(node.left as Rule.Node)
+  );
+}
+
+function isExportsTarget(target: Rule.Node): boolean {
+  if (target.type === "Identifier") {
+    return target.name === "exports";
+  }
+  return (
+    target.type === "MemberExpression" &&
+    (isModuleExports(target) || isExportsTarget(target.object as Rule.Node))
+  );
+}
+
+function isModuleExports(member: Member): boolean {
+  const { object, property } = member;
+  return (
+    object.type === "Identifier" &&
+    object.name === "module" &&
+    property.type === "Identifier" &&
+    property.name === "exports"
+  );
 }
 
 function report(context: Rule.RuleContext, node: Rule.Node): void {
