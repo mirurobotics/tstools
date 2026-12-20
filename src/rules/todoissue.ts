@@ -3,13 +3,12 @@ import type { AST, Rule, SourceCode } from "eslint";
 type Comment = ReturnType<SourceCode["getAllComments"]>[number];
 
 interface CommentLine {
-  comment: Comment;
-  line: number;
+  loc: AST.SourceLocation;
   text: string;
 }
 
 interface Marker {
-  at: CommentLine;
+  loc: AST.SourceLocation;
   name: string;
 }
 
@@ -35,28 +34,33 @@ export const todoissue: Rule.RuleModule = {
     return {
       Program: (): void => {
         const { sourceCode } = context;
-        for (const marker of commentRuns(sourceCode).flatMap(unlinkedMarkers)) {
-          context.report({
-            loc: markerLocation(sourceCode, marker.at),
-            messageId: "missingLink",
-            data: { marker: marker.name },
-          });
+        for (const run of commentRuns(sourceCode)) {
+          const lines = run.flatMap((comment) =>
+            commentLines(sourceCode, comment),
+          );
+          for (const { loc, name } of unlinkedMarkers(lines)) {
+            context.report({
+              loc,
+              messageId: "missingLink",
+              data: { marker: name },
+            });
+          }
         }
       },
     };
   },
 };
 
-function commentRuns(sourceCode: SourceCode): CommentLine[][] {
-  const runs: CommentLine[][] = [];
-  let run: CommentLine[] = [];
+function commentRuns(sourceCode: SourceCode): Comment[][] {
+  const runs: Comment[][] = [];
+  let run: Comment[] = [];
   let above: Comment | undefined;
   for (const comment of sourceCode.getAllComments()) {
     if (!isContinuation(sourceCode, above, comment)) {
       run = [];
       runs.push(run);
     }
-    run.push(...commentLines(sourceCode, comment));
+    run.push(comment);
     above = comment;
   }
   return runs;
@@ -67,7 +71,7 @@ function isContinuation(
   above: Comment | undefined,
   below: Comment,
 ): boolean {
-  if (above?.type !== "Line" || below.type !== "Line") {
+  if (above === undefined) {
     return false;
   }
   const aboveEnd = sourceCode.getLoc(above).end.line;
@@ -90,10 +94,12 @@ function isOwnLine(sourceCode: SourceCode, comment: Comment): boolean {
 }
 
 function commentLines(sourceCode: SourceCode, comment: Comment): CommentLine[] {
-  const { line } = sourceCode.getLoc(comment).start;
+  const { start, end } = sourceCode.getLoc(comment);
   return commentTexts(comment).map((text, index) => ({
-    comment,
-    line: line + index,
+    loc: {
+      start: index === 0 ? start : { line: start.line + index, column: 0 },
+      end,
+    },
     text: text.replace(LEADING_BULLETS, ""),
   }));
 }
@@ -107,16 +113,16 @@ function commentTexts(comment: Comment): string[] {
 function unlinkedMarkers(run: CommentLine[]): Marker[] {
   const unlinked: Marker[] = [];
   let open: Marker | undefined;
-  for (const at of run) {
-    const name = markerName(at.text);
-    if (open !== undefined && (name !== undefined || at.text === "")) {
+  for (const { loc, text } of run) {
+    const name = markerName(text);
+    if (open !== undefined && (name !== undefined || text === "")) {
       unlinked.push(open);
       open = undefined;
     }
     if (name !== undefined) {
-      open = { at, name };
+      open = { loc, name };
     }
-    if (hasLink(at.text)) {
+    if (hasLink(text)) {
       open = undefined;
     }
   }
@@ -129,12 +135,4 @@ function markerName(text: string): string | undefined {
 
 function hasLink(text: string): boolean {
   return LINK.test(text);
-}
-
-function markerLocation(
-  sourceCode: SourceCode,
-  { comment, line }: CommentLine,
-): AST.SourceLocation {
-  const { start, end } = sourceCode.getLoc(comment);
-  return { start: line === start.line ? start : { line, column: 0 }, end };
 }
