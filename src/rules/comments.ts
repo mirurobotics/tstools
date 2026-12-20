@@ -6,7 +6,7 @@ export type Comment = ReturnType<SourceCode["getAllComments"]>[number];
 
 type Block = Extract<Rule.Node, { type: "BlockStatement" }>;
 
-export const FUNCTION_TYPES = new Set([
+const FUNCTION_TYPES = new Set([
   "ArrowFunctionExpression",
   "FunctionDeclaration",
   "FunctionExpression",
@@ -109,6 +109,10 @@ export function isInBody(sourceCode: SourceCode, comment: Comment): boolean {
   const node = sourceCode.getNodeByRangeIndex(start) as Rule.Node | null;
   const body = enclosingBody(node);
   return body !== null && !isDescribeCallback(body.parent);
+}
+
+export function isInFunctionBody(node: Rule.Node): boolean {
+  return enclosingBody(node) !== null;
 }
 
 function enclosingBody(node: Rule.Node | null): Block | null {

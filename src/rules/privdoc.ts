@@ -2,8 +2,8 @@ import type { AST, Rule, Scope, SourceCode } from "eslint";
 
 import { isAmbient, isDeclarationFile } from "./binding.js";
 import {
-  FUNCTION_TYPES,
   isDirective,
+  isInFunctionBody,
   leadingRun,
   type Comment,
 } from "./comments.js";
@@ -76,7 +76,7 @@ function isOutsideApi(sourceCode: SourceCode, node: Rule.Node): boolean {
   return (
     isDocumentable(node) &&
     !isAmbient(sourceCode, node) &&
-    !path.some(isFunctionBody) &&
+    !isInFunctionBody(node) &&
     !path.filter(isDocumentable).every((owner) => isVisible(sourceCode, owner))
   );
 }
@@ -85,15 +85,6 @@ function isDocumentable(node: Rule.Node): boolean {
   return (
     node.type !== "Program" &&
     (MEMBER_TYPES.has(node.type) || MODULE_BODIES.has(node.parent.type))
-  );
-}
-
-function isFunctionBody(node: Rule.Node): boolean {
-  return (
-    node.type !== "Program" &&
-    FUNCTION_TYPES.has(node.parent.type) &&
-    "body" in node.parent &&
-    node.parent.body === node
   );
 }
 
