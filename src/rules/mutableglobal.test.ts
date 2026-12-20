@@ -32,6 +32,8 @@ ruleTester.run("mutableglobal", mutableglobal, {
     "declare namespace Ambient { let value: number; }",
     { code: "export let counter: number;", filename: "types.d.ts" },
     { code: "export let counter: number;", filename: "types.d.mts" },
+    { code: "export let counter: number;", filename: "types.d.cts" },
+    "namespace Store { function count() { let total = 0; } }",
   ],
   invalid: [
     { code: "let counter = 0;", errors: [error("counter")] },
@@ -39,11 +41,21 @@ ruleTester.run("mutableglobal", mutableglobal, {
     { code: "let pending;", errors: [error("pending")] },
     {
       code: "let first = 1, second = 2;",
-      errors: [error("first"), error("second")],
+      errors: [
+        { ...error("first"), line: 1, column: 5 },
+        { ...error("second"), line: 1, column: 16 },
+      ],
     },
     {
       code: "let { x, y: [z] } = point;",
-      errors: [error("x"), error("z")],
+      errors: [
+        { ...error("x"), line: 1, column: 7 },
+        { ...error("z"), line: 1, column: 14 },
+      ],
+    },
+    {
+      code: "let Mode = 0;\ntype Mode = number;",
+      errors: [{ ...error("Mode"), line: 1, column: 5 }],
     },
     {
       code: "namespace Store { export let items = 0; }",
