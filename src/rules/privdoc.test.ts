@@ -89,11 +89,42 @@ ruleTester.run("privdoc", privdoc, {
     { code: "/** Runs the job. */\nfunction run(): void;", filename: "a.d.ts" },
     source("#!/usr/bin/env node", "function main() {}"),
     source("/* v8 ignore next */", "function run() {}"),
+    source("/* c8 ignore next */", "function run() {}"),
+    source("/* istanbul ignore next */", "function run() {}"),
+    source(
+      "/** Runs the job. */",
+      "function run() {}",
+      "export const jobs = { run };",
+    ),
+    source(
+      "/** Runs the job. */",
+      "function run() {}",
+      "const jobs = { run };",
+      "export { jobs };",
+    ),
     source("/**", " * @type {number}", " */", "const retries = 3;"),
   ],
   invalid: [
     {
       code: source("/** @returns The job id. */", "function run() {}"),
+      errors: [outsideApi(1)],
+    },
+    {
+      code: source(
+        "/**",
+        " * @deprecated",
+        " * Runs the job.",
+        " */",
+        "function run() {}",
+      ),
+      errors: [outsideApi(1)],
+    },
+    {
+      code: source(
+        "// First.",
+        "const first = second;",
+        "const second = first;",
+      ),
       errors: [outsideApi(1)],
     },
     {

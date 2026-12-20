@@ -1,6 +1,6 @@
 import type { AST, Rule, Scope, SourceCode } from "eslint";
 
-import { isAmbient, isDeclarationFile } from "./binding.js";
+import { isDeclarationFile, isInAmbientContext } from "./binding.js";
 import {
   isDirective,
   isInFunctionBody,
@@ -55,7 +55,6 @@ const VALUE_WRAPPERS = new Set([
   "TSTypeAssertion",
 ]);
 const SEPARATORS = new Set([",", ";"]);
-const COVERAGE_PRAGMA = /^\s*(?:c8|istanbul|v8) ignore\b/u;
 const TYPE_TAG = /^[\s*]*(?:@(?:import|satisfies|template|type|typedef)\b|$)/u;
 
 export const privdoc: Rule.RuleModule = {
@@ -91,7 +90,7 @@ function isOutsideApi(sourceCode: SourceCode, node: Rule.Node): boolean {
   const path = [...(sourceCode.getAncestors(node) as Rule.Node[]), node];
   return (
     isDocumentable(node) &&
-    !isAmbientCode(sourceCode, node) &&
+    !isInAmbientContext(sourceCode, node) &&
     !isInFunctionBody(node) &&
     !path.filter(isDocumentable).every((owner) => isVisible(sourceCode, owner))
   );
@@ -109,20 +108,13 @@ function isModuleDeclaration(node: Rule.Node): boolean {
   );
 }
 
-function isAmbientCode(sourceCode: SourceCode, node: Rule.Node): boolean {
-  const owner = MEMBER_TYPES.has(node.type)
-    ? sourceCode.getAncestors(node).at(-1)
-    : node;
-  return owner !== undefined && isAmbient(sourceCode, owner);
-}
-
 function isVisible(sourceCode: SourceCode, node: Rule.Node): boolean {
   if (MEMBER_TYPES.has(node.type)) {
     return !isPrivateMember(node);
   }
   return (
     !DECLARATION_TYPES.has(node.type) ||
-    sourceCode.getDeclaredVariables(node).some(isExported)
+    isDeclaredExport(sourceCode, node, new Set())
   );
 }
 
@@ -133,19 +125,43 @@ function isPrivateMember(member: Rule.Node): boolean {
   );
 }
 
-function isExported(variable: Scope.Variable): boolean {
+function isDeclaredExport(
+  sourceCode: SourceCode,
+  node: Rule.Node,
+  seen: Set<Scope.Variable>,
+): boolean {
+  const variables = sourceCode.getDeclaredVariables(node);
+  return variables.some((variable) => isExported(sourceCode, variable, seen));
+}
+
+function isExported(
+  sourceCode: SourceCode,
+  variable: Scope.Variable,
+  seen: Set<Scope.Variable>,
+): boolean {
+  if (seen.has(variable)) {
+    return false;
+  }
+  seen.add(variable);
   return variable.references.some(({ identifier }) =>
-    isExportedValue(identifier as Identifier),
+    isExportedValue(sourceCode, identifier as Identifier, seen),
   );
 }
 
-function isExportedValue(node: Rule.Node): boolean {
+function isExportedValue(
+  sourceCode: SourceCode,
+  node: Rule.Node,
+  seen: Set<Scope.Variable>,
+): boolean {
   const { parent } = node;
   if (parent === null) {
     return false;
   }
   if (VALUE_WRAPPERS.has(parent.type)) {
-    return isExportedValue(parent);
+    return isExportedValue(sourceCode, parent, seen);
+  }
+  if (parent.type === "VariableDeclarator" && parent.init === node) {
+    return isDeclaredExport(sourceCode, parent, seen);
   }
   return EXPORT_PARENTS.has(parent.type) || isExportsAssignment(parent);
 }
@@ -226,8 +242,7 @@ function isProse(comment: Comment): boolean {
 
 function isAnnotation(comment: Comment): boolean {
   return (
-    COVERAGE_PRAGMA.test(comment.value) ||
-    (comment.value.startsWith("*") &&
-      comment.value.split("\n").every((line) => TYPE_TAG.test(line)))
+    comment.value.startsWith("*") &&
+    comment.value.split("\n").every((line) => TYPE_TAG.test(line))
   );
 }

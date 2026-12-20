@@ -1,6 +1,11 @@
 import type { Rule } from "eslint";
 
-import { isAmbient, isDeclarationFile, isModuleScope } from "./binding.js";
+import {
+  isAmbient,
+  isDeclarationFile,
+  isInAmbientContext,
+  isModuleScope,
+} from "./binding.js";
 
 const COLLECTIONS = new Set(["Array", "Map", "Set", "WeakMap", "WeakSet"]);
 const READONLY_TYPES = new Set([
@@ -58,7 +63,7 @@ export const mutableglobal: Rule.RuleModule = {
       return {};
     }
     const checkField = (node: Field): void => {
-      if (node.static && !isAmbient(context.sourceCode, node.parent)) {
+      if (node.static && !isInAmbientContext(context.sourceCode, node)) {
         checkStatic(context, node);
       }
     };

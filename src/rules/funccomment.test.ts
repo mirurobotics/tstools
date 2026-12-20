@@ -66,6 +66,7 @@ ruleTester.run("funccomment", funccomment, {
       "  return [1,0,0, 0,1,0];",
       "}",
     ),
+    source("function run() {", "  /* v8 ignore next */", "  call();", "}"),
   ],
   invalid: [
     {

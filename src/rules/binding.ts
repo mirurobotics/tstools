@@ -4,6 +4,7 @@ type Identifier = Scope.Definition["name"];
 type Node = Parameters<SourceCode["getAncestors"]>[0];
 
 const MODULE_BLOCKS = new Set<string>(["Program", "TSModuleDeclaration"]);
+const FIELD_TYPES = new Set<string>(["AccessorProperty", "PropertyDefinition"]);
 const DECLARATION_FILE = /\.d\.[cm]?ts$/;
 
 export function isDeclarationFile(filename: string): boolean {
@@ -11,9 +12,20 @@ export function isDeclarationFile(filename: string): boolean {
 }
 
 export function isAmbient(sourceCode: SourceCode, node: Node): boolean {
+  return [...sourceCode.getAncestors(node), node].some(isDeclared);
+}
+
+export function isInAmbientContext(
+  sourceCode: SourceCode,
+  node: Node,
+): boolean {
   return [...sourceCode.getAncestors(node), node].some(
-    (ancestor) => "declare" in ancestor && ancestor.declare === true,
+    (ancestor) => isDeclared(ancestor) && !FIELD_TYPES.has(ancestor.type),
   );
+}
+
+function isDeclared(node: Node): boolean {
+  return "declare" in node && node.declare === true;
 }
 
 export function isModuleScope(scope: Scope.Scope): boolean {

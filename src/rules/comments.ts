@@ -11,7 +11,8 @@ const FUNCTION_TYPES = new Set([
   "FunctionDeclaration",
   "FunctionExpression",
 ]);
-const TOOL_DIRECTIVE = /^[/*]*\s*(?:@ts-|prettier-ignore(?:\s|$))/u;
+const TOOL_DIRECTIVE =
+  /^[/*]*\s*(?:@ts-|prettier-ignore(?:\s|$)|(?:c8|istanbul|v8) ignore\b)/u;
 const LINE_LABELS = new Set([
   "eslint-disable-line",
   "eslint-disable-next-line",

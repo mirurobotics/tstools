@@ -80,6 +80,7 @@ ruleTester.run("privdoc", privdoc, {
       "  }",
       "});",
     ),
+    source("declare class Job {", "  /** Runs. */", "  run(): void;", "}"),
     source(
       "function run() {",
       "  class Job {",
@@ -102,9 +103,19 @@ ruleTester.run("privdoc", privdoc, {
         "    // Seconds.",
         "    timeout: number;",
         "  };",
+        "  private declare limits: {",
+        "    // Attempts.",
+        "    retries: number;",
+        "  };",
         "}",
       ),
-      errors: [outsideApi(2), outsideApi(4), outsideApi(6), outsideApi(8)],
+      errors: [
+        outsideApi(2),
+        outsideApi(4),
+        outsideApi(6),
+        outsideApi(8),
+        outsideApi(12),
+      ],
     },
     {
       code: source(
