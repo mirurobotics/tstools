@@ -41,6 +41,7 @@ ruleTester.run("errmsgassert", errmsgassert, {
     "assert.ok(err.code, err.message);",
     "assert.equal(err.code, 1, err.message);",
     "assert.fail(err.message);",
+    "assert.isTrue(err.code === 1, err.message);",
     'helper.toThrow("could not run");',
     'expect(err).toHaveProperty("message");',
     'expect(err).toHaveProperty("code", "E_RUN");',

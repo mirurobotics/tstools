@@ -22,9 +22,17 @@ const SNAPSHOT_MATCHERS = new Set([
 ]);
 const THROW_ASSERTS = new Set(["rejects", "throws"]);
 const ASSERT_OPERANDS = new Map([
+  ["deepEqual", 2],
+  ["deepStrictEqual", 2],
+  ["doesNotMatch", 2],
+  ["equal", 2],
   ["fail", 0],
-  ["ifError", 1],
-  ["ok", 1],
+  ["match", 2],
+  ["notDeepEqual", 2],
+  ["notDeepStrictEqual", 2],
+  ["notEqual", 2],
+  ["notStrictEqual", 2],
+  ["strictEqual", 2],
 ]);
 
 export const errmsgassert: Rule.RuleModule = {
@@ -104,7 +112,7 @@ function assertTexts(node: Call, method: string): Argument[] {
   if (THROW_ASSERTS.has(method)) {
     return node.arguments.slice(1, 2).filter(isMessageMatcher);
   }
-  const operands = ASSERT_OPERANDS.get(method) ?? 2;
+  const operands = ASSERT_OPERANDS.get(method) ?? 1;
   return node.arguments.slice(0, operands).filter(isMessageRead);
 }
 
