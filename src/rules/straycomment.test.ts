@@ -36,6 +36,14 @@ ruleTester.run("straycomment", straycomment, {
       "export const retries = 3;",
     ),
     source("#!/usr/bin/env node", "", "run();"),
+    source("try {", "  run();", "} catch {", "  // Already gone.", "}"),
+    source(
+      "class Job {",
+      "  static {",
+      "    // Nothing to set up.",
+      "  }",
+      "}",
+    ),
     source("// Only a comment."),
     source(
       "function run() {",

@@ -50,7 +50,8 @@ function reportedComment(
     isHeader(sourceCode, first) ||
     isInBody(sourceCode, first) ||
     isTrailing(sourceCode, first) ||
-    isAbove(sourceCode, last)
+    isAbove(sourceCode, last) ||
+    isAloneInBraces(sourceCode, first, last)
   ) {
     return undefined;
   }
@@ -78,4 +79,14 @@ function isAbove(sourceCode: SourceCode, comment: Comment): boolean {
 
 function isCloser(token: AST.Token): boolean {
   return token.type === "Punctuator" && CLOSERS.has(token.value);
+}
+
+function isAloneInBraces(
+  sourceCode: SourceCode,
+  first: Comment,
+  last: Comment,
+): boolean {
+  const before = sourceCode.getTokenBefore(first);
+  const after = sourceCode.getTokenAfter(last);
+  return before?.value === "{" && after?.value === "}";
 }
