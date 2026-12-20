@@ -28,6 +28,8 @@ ruleTester.run("docrestate", docrestate, {
     "/***/ function run() {}",
     "/** */ function run() {}",
     "// Runs.\nfunction run() {}",
+    "/** Runs. */\n\nfunction run() {}",
+    "/** Runs. */\n\n// Starts the pool.\nfunction run() {}",
     "/* Runs. */ function run() {}",
     "function undocumented() {}",
     '/** Separator is "/". */ const separator = "/";',

@@ -1,6 +1,7 @@
 import type { Rule, SourceCode } from "eslint";
 
 import type { Comment } from "./comments.js";
+import { isDoc } from "./doclen.js";
 import { isInBody } from "./funccomment.js";
 
 type Declarator = Extract<Rule.Node, { type: "VariableDeclarator" }>;
@@ -40,8 +41,7 @@ const FILLER_WORDS = new Set([
 ]);
 const SIBILANT_ENDINGS = ["s", "x", "z", "ch", "sh"];
 const MIN_STEM_CHARS = 4;
-const LINE_BREAK = /\r\n|[\n\r\u2028\u2029]/u;
-const LEADING_STAR = /^\s*\*?/u;
+const LEADING_STARS = /^[ \t]*\*?/gmu;
 const QUOTE = /["`]/u;
 const EDGE_PUNCTUATION = /^[.,;:!?]+|[.,;:!?]+$/gu;
 const NON_WORD = /[^\p{L}\p{N}_]+/u;
@@ -133,11 +133,18 @@ function docComment(
 ): Comment | undefined {
   const { parent } = node;
   const target = parent !== null && EXPORTS.has(parent.type) ? parent : node;
-  return sourceCode.getCommentsBefore(target).filter(isDoc).at(-1);
-}
-
-function isDoc(comment: Comment): boolean {
-  return comment.type === "Block" && comment.value.startsWith("*");
+  let below = sourceCode.getLoc(target).start.line;
+  for (const comment of sourceCode.getCommentsBefore(target).reverse()) {
+    const { start, end } = sourceCode.getLoc(comment);
+    if (end.line < below - 1) {
+      return undefined;
+    }
+    if (isDoc(comment)) {
+      return comment;
+    }
+    below = start.line;
+  }
+  return undefined;
 }
 
 function restates(name: string, doc: Comment): boolean {
@@ -155,10 +162,7 @@ function restates(name: string, doc: Comment): boolean {
 }
 
 function proseText(doc: Comment): string {
-  return doc.value
-    .split(LINE_BREAK)
-    .map((line) => line.replace(LEADING_STAR, ""))
-    .join(" ");
+  return doc.value.replace(LEADING_STARS, "");
 }
 
 function hasSymbols(text: string): boolean {
