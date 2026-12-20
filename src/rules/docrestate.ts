@@ -1,8 +1,7 @@
 import type { Rule, SourceCode } from "eslint";
 
-import type { Comment } from "./comments.js";
+import { isInBody, type Comment } from "./comments.js";
 import { isDoc } from "./doclen.js";
-import { isInBody } from "./funccomment.js";
 import { EXPORTS } from "./funcorder.js";
 
 type Declarator = Extract<Rule.Node, { type: "VariableDeclarator" }>;
