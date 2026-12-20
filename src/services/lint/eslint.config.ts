@@ -17,6 +17,12 @@ export default defineConfig(
       ],
       "max-depth": ["error", { max: 2 }],
       "no-throw-literal": "error",
+      "@typescript-eslint/max-params": ["error", { max: 6 }],
+      "no-console": "error",
     },
+  },
+  {
+    files: ["**/bin/**", "**/scripts/**", "**/main.*", "**/cli.*"],
+    rules: { "no-console": "off" },
   },
 );
