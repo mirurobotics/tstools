@@ -4,6 +4,7 @@ import { commentedcode } from "./commentedcode.js";
 import { doclen } from "./doclen.js";
 import { docrestate } from "./docrestate.js";
 import { errfmt } from "./errfmt.js";
+import { errmsgassert } from "./errmsgassert.js";
 import { fieldassert } from "./fieldassert.js";
 import { funccomment } from "./funccomment.js";
 import { funclen } from "./funclen.js";
@@ -19,6 +20,7 @@ const rules = {
   doclen,
   docrestate,
   errfmt,
+  errmsgassert,
   fieldassert,
   funccomment,
   funclen,
@@ -49,6 +51,6 @@ export const miruConfig: Linter.Config[] = [
   },
   {
     ignores: TEST_FILES,
-    rules: { "miru/fieldassert": "off" },
+    rules: { "miru/errmsgassert": "off", "miru/fieldassert": "off" },
   },
 ];
