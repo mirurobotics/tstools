@@ -12,7 +12,7 @@ type CallNode = Extract<Rule.Node, { type: CallType }>;
 type ClassType = "ClassDeclaration" | "ClassExpression";
 type Ancestor = ReturnType<SourceCode["getAncestors"]>[number];
 type ClassNode = Extract<Ancestor, { type: ClassType }>;
-type ClassReference = CallNode["callee"];
+type ClassReference = NonNullable<ClassNode["superClass"]>;
 type Argument = CallNode["arguments"][number];
 
 export const errfmt: Rule.RuleModule = {
