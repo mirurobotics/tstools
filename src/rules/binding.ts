@@ -3,8 +3,18 @@ import type { Scope, SourceCode } from "eslint";
 type Identifier = Scope.Definition["name"];
 type Node = Parameters<SourceCode["getAncestors"]>[0];
 
+const WRAPPER_TYPES = [
+  "TSAsExpression",
+  "TSNonNullExpression",
+  "TSSatisfiesExpression",
+  "TSTypeAssertion",
+] as const;
+
+export type TypeWrapperType = (typeof WRAPPER_TYPES)[number];
+
 const MODULE_BLOCKS = new Set<string>(["Program", "TSModuleDeclaration"]);
 const FIELD_TYPES = new Set<string>(["AccessorProperty", "PropertyDefinition"]);
+const TYPE_WRAPPERS: ReadonlySet<string> = new Set(WRAPPER_TYPES);
 const DECLARATION_FILE = /\.d\.[cm]?ts$/;
 
 export function isDeclarationFile(filename: string): boolean {
@@ -30,6 +40,12 @@ function isDeclared(node: Node): boolean {
 
 export function isModuleScope(scope: Scope.Scope): boolean {
   return MODULE_BLOCKS.has(scope.block.type);
+}
+
+export function isTypeWrapper<T extends { type: string }>(
+  node: T | null | undefined,
+): node is Extract<T, { type: TypeWrapperType }> {
+  return TYPE_WRAPPERS.has(node?.type ?? "");
 }
 
 export function isBuiltin(sourceCode: SourceCode, name: Identifier): boolean {

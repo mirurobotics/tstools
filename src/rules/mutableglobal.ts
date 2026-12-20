@@ -6,6 +6,7 @@ import {
   isDeclarationFile,
   isInAmbientContext,
   isModuleScope,
+  isTypeWrapper,
 } from "./binding.js";
 
 const COLLECTIONS = new Set(["Array", "Map", "Set", "WeakMap", "WeakSet"]);
@@ -18,11 +19,6 @@ const READONLY_TYPES = new Set([
 ]);
 const ARRAY_TYPES = new Set(["TSArrayType", "TSTupleType"]);
 const ASSERTIONS = new Set(["TSAsExpression", "TSTypeAssertion"]);
-const WRAPPERS = new Set([
-  ...ASSERTIONS,
-  "TSNonNullExpression",
-  "TSSatisfiesExpression",
-]);
 
 type Declaration = Extract<Rule.Node, { type: "VariableDeclaration" }>;
 type Field = Extract<Rule.Node, { type: "PropertyDefinition" }>;
@@ -171,7 +167,7 @@ function isEmptyCollection(sourceCode: SourceCode, value: Value): boolean {
 }
 
 function isWrapper(value: Value): value is Value & Wrapper {
-  return WRAPPERS.has(value?.type ?? "");
+  return isTypeWrapper(value);
 }
 
 function isReadonlyAssertion(wrapper: Wrapper): boolean {
