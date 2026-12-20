@@ -26,6 +26,7 @@
     "typescript-eslint": "^8.76.0"
   },
   "bundleDependencies": [
+    "eslint",
     "typescript",
     "typescript-eslint"
   ],
