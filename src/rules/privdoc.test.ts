@@ -127,7 +127,10 @@ ruleTester.run("privdoc", privdoc, {
       "/**",
       " * @param {number} value",
       " * @param {number} [retries=3]",
+      " * @arg {object} [options]",
+      " * @argument {number} options.timeout",
       " * @returns {number}",
+      " * @return {number}",
       " */",
       "function double(value, retries) {}",
     ),
@@ -170,8 +173,10 @@ ruleTester.run("privdoc", privdoc, {
       code: source(
         "/** @param {number} value The input. */",
         "function double(value) {}",
+        "/** @template T The element type. */",
+        "function first(items) {}",
       ),
-      errors: [outsideApi(1)],
+      errors: [outsideApi(1), outsideApi(3)],
     },
     {
       code: source(
