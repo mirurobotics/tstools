@@ -44,6 +44,7 @@ ruleTester.run("mutableglobal", mutableglobal, {
     "class Map {}\nconst lookup = new Map();",
     "import { Set } from 'immutable';\nconst names = new Set();",
     "function Array() {}\nconst items = Array();",
+    "class Map {}\nclass Names { static readonly ALL = new Map(); }",
     "const ITEMS: Readonly<string[]> = [];",
     "const ITEMS: Readonly<readonly string[]> = [];",
     "const EMPTY: Readonly<[]> = [];",
