@@ -48,6 +48,7 @@ ruleTester.run("fieldassert", fieldassert, {
     repeat("await expect(req.a).resolves.toBe(1);"),
     repeat("expect(req.a).toMatchObject({});"),
     repeat("expect.soft(req.a).toBe(1);"),
+    repeat("check(req.a).toBe(1);"),
     repeat("expect(req).toBe(1);"),
     repeat("expect(rows[0]).toBe(1);"),
     repeat("expect(req.trim()).toBe(1);"),
@@ -100,6 +101,10 @@ ruleTester.run("fieldassert", fieldassert, {
     {
       code: expects("req.a", "req.b", "req.c", "req.items[0]"),
       errors: [tooMany("req", 4, 1)],
+    },
+    {
+      code: expects("rows[0].id", "rows[1].id", "rows[2].id", "rows[3].id"),
+      errors: [tooMany("rows", 4, 1)],
     },
     {
       code: expects("req.a", "req.b", "req.c", "req.token.trim()"),
