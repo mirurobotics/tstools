@@ -161,7 +161,10 @@ function isExportedValue(
     return isExportedValue(sourceCode, parent, seen);
   }
   if (parent.type === "VariableDeclarator" && parent.init === node) {
-    return isDeclaredExport(sourceCode, parent, seen);
+    return (
+      parent.parent.parent?.type === "ExportNamedDeclaration" ||
+      isDeclaredExport(sourceCode, parent, seen)
+    );
   }
   return EXPORT_PARENTS.has(parent.type) || isExportsAssignment(parent);
 }
