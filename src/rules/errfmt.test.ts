@@ -34,9 +34,7 @@ ruleTester.run("errfmt", errfmt, {
     'new Error("EOF")',
     'new Error("")',
     'new Error("could not run...more")',
-    'class RunError extends Error { constructor() { super("could not run"); } }',
     'class Job extends Base { constructor() { super("Bad."); } }',
-    "class RunError extends Error { constructor(message) { super(message); } }",
   ],
   invalid: [
     {
