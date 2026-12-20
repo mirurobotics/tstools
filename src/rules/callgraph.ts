@@ -1,6 +1,31 @@
 import type { Rule } from "eslint";
 
-import type { Definition } from "./funcorder.js";
+type FunctionType =
+  "ArrowFunctionExpression" | "FunctionDeclaration" | "FunctionExpression";
+export type FunctionNode = Extract<Rule.Node, { type: FunctionType }>;
+type MemberType = "MethodDefinition" | "PropertyDefinition";
+export type ClassMember = Extract<Rule.Node, { type: MemberType }>;
+type ClassNode = Extract<Rule.Node, { type: "ClassDeclaration" }>;
+
+export interface FreeFunction {
+  kind: "function";
+  name: string;
+  declaration: Rule.Node;
+  node: FunctionNode;
+  callees: Set<Definition>;
+}
+
+export interface Method {
+  kind: "method";
+  key: string;
+  name: string;
+  owner: ClassNode;
+  member: ClassMember;
+  node: FunctionNode;
+  callees: Set<Definition>;
+}
+
+export type Definition = FreeFunction | Method;
 
 interface Misplacement {
   callee: Definition;
