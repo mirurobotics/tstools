@@ -28,18 +28,18 @@ function tooShort(
 const TEST_CASE = source("function run() {", "  let tc = 1;", "}");
 
 const TEST_FILES = [
-  "src/rules/varname.test.js",
-  "src/view.spec.mjs",
-  "src/cli.test.cjs",
-  "tests/run.js",
-  "src/__tests__/lib.js",
+  "src/rules/varname.test.ts",
+  "src/view.spec.tsx",
+  "src/cli.test.mjs",
+  "tests/run.ts",
+  "src/__tests__/lib.ts",
 ];
 
 const NON_TEST_FILES = [
-  "src/lib.js",
-  "src/contests/lib.js",
-  "src/test.js",
-  "src/lib.testing.js",
+  "src/lib.ts",
+  "src/contests/lib.ts",
+  "src/test.ts",
+  "src/lib.testing.ts",
 ];
 
 ruleTester.run("varname", varname, {
@@ -171,6 +171,17 @@ ruleTester.run("varname", varname, {
 describe("varname test files", () => {
   const cwd = "/srv/tests/repo";
   const linter = new Linter({ cwd });
+  const config: Linter.Config[] = [
+    {
+      files: ["**/*.ts", "**/*.tsx"],
+      languageOptions: { parser: tseslint.parser },
+    },
+    ...miruConfig,
+  ];
+
+  function lint(code: string, file: string): Linter.LintMessage[] {
+    return linter.verify(code, config, `${cwd}/${file}`);
+  }
 
   it.each([
     ...TEST_FILES.map((file) => ({ file, ruleIds: [] })),
@@ -179,7 +190,7 @@ describe("varname test files", () => {
       ruleIds: ["miru/varname"],
     })),
   ])("should resolve $file from the lint cwd", ({ file, ruleIds }) => {
-    const messages = linter.verify(TEST_CASE, miruConfig, `${cwd}/${file}`);
+    const messages = lint(TEST_CASE, file);
     expect(messages.map((message) => message.ruleId)).toEqual(ruleIds);
   });
 });
