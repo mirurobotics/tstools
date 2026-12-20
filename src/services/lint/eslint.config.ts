@@ -11,6 +11,7 @@ const IMPORT_GROUPS = [
   ["^\\u0000"],
   ["^node:", `^(${builtinModules.join("|")})(/|\\u0000|$)`],
   ["^@?\\w"],
+  ["^@mirurobotics/"],
   ["^", "^\\."],
 ];
 
@@ -23,6 +24,7 @@ export default defineConfig(
     plugins: { "simple-import-sort": simpleImportSort },
     rules: {
       "simple-import-sort/imports": ["error", { groups: IMPORT_GROUPS }],
+      "simple-import-sort/exports": "error",
       "max-lines": [
         "error",
         { max: 300, skipBlankLines: true, skipComments: true },
