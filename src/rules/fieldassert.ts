@@ -15,7 +15,7 @@ export const fieldassert: Rule.RuleModule = {
   meta: {
     type: "suggestion",
     docs: {
-      description: "Limit expect calls on fields of one value per function",
+      description: `Limit expect calls on fields of one value to ${MAX_FIELD_ASSERTS} per function`,
     },
     schema: [],
     messages: {
