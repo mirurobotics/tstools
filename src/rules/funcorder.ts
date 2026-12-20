@@ -15,9 +15,12 @@ interface Owner {
 interface Definition {
   key: string;
   owner: Owner | undefined;
+  isStatic: boolean;
   node: FunctionNode;
   callees: Set<Definition>;
 }
+
+type NodeIndex = Map<Scope.Scope["block"], Definition>;
 
 interface Misplacement {
   callee: Definition;
@@ -26,6 +29,12 @@ interface Misplacement {
 
 const EXPORTS = new Set(["ExportDefaultDeclaration", "ExportNamedDeclaration"]);
 const THIS_MEMBER = "MemberExpression[object.type='ThisExpression']";
+const RECEIVERS = new Set([
+  "FunctionDeclaration",
+  "FunctionExpression",
+  "PropertyDefinition",
+  "StaticBlock",
+]);
 
 export const funcorder: Rule.RuleModule = {
   meta: {
@@ -54,9 +63,7 @@ export const funcorder: Rule.RuleModule = {
         members.push(node);
       },
       "Program:exit": (): void => {
-        const { sourceCode } = context;
-        addReferenceCallees(sourceCode, definitions);
-        addMemberCallees(sourceCode, definitions, members);
+        addCallees(context.sourceCode, definitions, members);
         for (const { callee, caller } of misplaced(definitions)) {
           context.report({
             node: callee.node,
@@ -81,7 +88,13 @@ function toDefinition(node: FunctionNode): Definition | undefined {
   if (key === undefined) {
     return undefined;
   }
-  return { key, owner: undefined, node, callees: new Set<Definition>() };
+  return {
+    key,
+    owner: undefined,
+    isStatic: false,
+    node,
+    callees: new Set<Definition>(),
+  };
 }
 
 function methodDefinition(
@@ -93,7 +106,13 @@ function methodDefinition(
   if (owner === undefined || key === undefined) {
     return undefined;
   }
-  return { key, owner, node, callees: new Set<Definition>() };
+  return {
+    key,
+    owner,
+    isStatic: member.static,
+    node,
+    callees: new Set<Definition>(),
+  };
 }
 
 function classOwner(node: Rule.Node | null): Owner | undefined {
@@ -125,14 +144,29 @@ function isTopLevel(node: Rule.Node | null): boolean {
   return node?.type === "Program";
 }
 
+function addCallees(
+  sourceCode: SourceCode,
+  definitions: Definition[],
+  members: MemberNode[],
+): void {
+  const byNode: NodeIndex = new Map(
+    definitions.map((definition) => [definition.node, definition] as const),
+  );
+  addReferenceCallees(sourceCode, definitions, byNode);
+  addMemberCallees(definitions, byNode, members);
+}
+
 function addReferenceCallees(
   sourceCode: SourceCode,
   definitions: Definition[],
+  byNode: NodeIndex,
 ): void {
   for (const callee of definitions) {
     for (const variable of declaredVariables(sourceCode, callee)) {
       for (const reference of variable.references) {
-        callerOf(definitions, reference.from)?.callees.add(callee);
+        if (reference.isRead()) {
+          callerOf(byNode, reference.from)?.callees.add(callee);
+        }
       }
     }
   }
@@ -151,32 +185,68 @@ function declaredVariables(
   return variables.filter((variable) => variable.name === key);
 }
 
-function addMemberCallees(
-  sourceCode: SourceCode,
-  definitions: Definition[],
-  members: MemberNode[],
-): void {
-  for (const member of members) {
-    const caller = callerOf(definitions, sourceCode.getScope(member));
-    const callee = methodNamed(definitions, caller?.owner, memberName(member));
-    if (caller !== undefined && callee !== undefined) {
-      caller.callees.add(callee);
-    }
-  }
-}
-
 function callerOf(
-  definitions: Definition[],
+  byNode: NodeIndex,
   scope: Scope.Scope | null,
 ): Definition | undefined {
   for (let current = scope; current !== null; current = current.upper) {
-    const { block } = current;
-    const caller = definitions.find(({ node }) => node === block);
+    const caller = byNode.get(current.block);
     if (caller !== undefined) {
       return caller;
     }
   }
   return undefined;
+}
+
+function addMemberCallees(
+  definitions: Definition[],
+  byNode: NodeIndex,
+  members: MemberNode[],
+): void {
+  for (const member of members) {
+    const caller = memberCaller(byNode, member);
+    if (caller !== undefined) {
+      for (const callee of methodsNamed(definitions, caller, member)) {
+        caller.callees.add(callee);
+      }
+    }
+  }
+}
+
+function memberCaller(
+  byNode: NodeIndex,
+  member: MemberNode,
+): Definition | undefined {
+  let current: Rule.Node | null = member.parent;
+  while (current !== null && !isReceiver(current)) {
+    current = current.parent;
+  }
+  return current === null ? undefined : byNode.get(current);
+}
+
+function isReceiver(node: Rule.Node): boolean {
+  if (node.type === "ArrowFunctionExpression") {
+    return node.parent.type === "PropertyDefinition";
+  }
+  return RECEIVERS.has(node.type);
+}
+
+function methodsNamed(
+  definitions: Definition[],
+  caller: Definition,
+  member: MemberNode,
+): Definition[] {
+  const { owner, isStatic } = caller;
+  const key = memberName(member);
+  if (owner === undefined || key === undefined) {
+    return [];
+  }
+  return definitions.filter(
+    (definition) =>
+      definition.owner?.node === owner.node &&
+      definition.key === key &&
+      definition.isStatic === isStatic,
+  );
 }
 
 function memberName(node: ClassMember | MemberNode): string | undefined {
@@ -188,22 +258,6 @@ function memberName(node: ClassMember | MemberNode): string | undefined {
     return `#${key.name}`;
   }
   return key.type === "Identifier" ? key.name : undefined;
-}
-
-function methodNamed(
-  definitions: Definition[],
-  owner: Owner | undefined,
-  key: string | undefined,
-): Definition | undefined {
-  if (owner === undefined || key === undefined) {
-    return undefined;
-  }
-  for (const definition of definitions) {
-    if (definition.owner?.node === owner.node && definition.key === key) {
-      return definition;
-    }
-  }
-  return undefined;
 }
 
 function misplaced(definitions: Definition[]): Misplacement[] {
@@ -221,40 +275,48 @@ function lastCaller(
   definitions: Definition[],
   callee: Definition,
 ): Definition | undefined {
+  const reached = reachableFrom(callee);
   let last: Definition | undefined;
   for (const caller of definitions) {
-    if (isCaller(caller, callee)) {
+    if (isCaller(caller, callee, reached)) {
       last = caller;
     }
   }
   return last;
 }
 
-function isCaller(caller: Definition, callee: Definition): boolean {
+function reachableFrom(start: Definition): Set<Definition> {
+  const reached = new Set<Definition>();
+  const pending = [start];
+  for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
+    for (const callee of next.callees) {
+      if (!reached.has(callee)) {
+        reached.add(callee);
+        pending.push(callee);
+      }
+    }
+  }
+  return reached;
+}
+
+function isCaller(
+  caller: Definition,
+  callee: Definition,
+  reached: Set<Definition>,
+): boolean {
   return (
     caller.callees.has(callee) &&
-    !reaches(callee, caller, new Set<Definition>())
+    !reached.has(caller) &&
+    !isInside(caller.node, callee.node)
   );
 }
 
-function reaches(
-  from: Definition,
-  target: Definition,
-  seen: Set<Definition>,
-): boolean {
-  if (from === target) {
-    return true;
+function isInside(node: Rule.Node, outer: Rule.Node): boolean {
+  let current: Rule.Node | null = node.parent;
+  while (current !== null && current !== outer) {
+    current = current.parent;
   }
-  if (seen.has(from)) {
-    return false;
-  }
-  seen.add(from);
-  for (const next of from.callees) {
-    if (reaches(next, target, seen)) {
-      return true;
-    }
-  }
-  return false;
+  return current === outer;
 }
 
 function label(definition: Definition): string {

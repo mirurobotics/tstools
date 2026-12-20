@@ -38,6 +38,7 @@ ruleTester.run("funcorder", funcorder, {
     source("function main() {", "  function helper() {}", "  helper();", "}"),
     source(
       "class Job {",
+      "  key() {}",
       "  run() {",
       "    this.#step();",
       "    this[key]();",
@@ -66,6 +67,44 @@ ruleTester.run("funcorder", funcorder, {
       "    }",
       "    step() {}",
       "  }",
+      "}",
+    ),
+    source(
+      "function make() {",
+      "  class View {",
+      "    update() {",
+      "      make();",
+      "    }",
+      "  }",
+      "  return new View();",
+      "}",
+    ),
+    source(
+      "class Job {",
+      "  static step() {}",
+      "  run() {",
+      "    this.step();",
+      "  }",
+      "  step() {}",
+      "}",
+    ),
+    source(
+      "class Job {",
+      "  step() {}",
+      "  run() {",
+      "    return class {",
+      "      run() {",
+      "        this.step();",
+      "      }",
+      "      step() {}",
+      "    };",
+      "  }",
+      "}",
+    ),
+    source(
+      "let handler = () => 1;",
+      "function configure() {",
+      "  handler = () => 2;",
       "}",
     ),
   ],
@@ -152,6 +191,67 @@ ruleTester.run("funcorder", funcorder, {
         {
           message:
             "function `Job.stop` should be below its last caller `Job.run`",
+          line: 3,
+        },
+      ],
+    },
+    {
+      code: source(
+        "function helper() {}",
+        "function a() {",
+        "  helper();",
+        "}",
+        "function b() {",
+        "  helper();",
+        "}",
+      ),
+      errors: [
+        {
+          message: "function `helper` should be below its last caller `b`",
+          line: 1,
+        },
+      ],
+    },
+    {
+      code: source(
+        "function a() {",
+        "  b();",
+        "}",
+        "function b() {",
+        "  a();",
+        "}",
+        "function c() {",
+        "  a();",
+        "}",
+      ),
+      errors: [
+        {
+          message: "function `a` should be below its last caller `c`",
+          line: 1,
+        },
+      ],
+    },
+    {
+      code: source(
+        "class Box {",
+        "  set value(v: number) {}",
+        "  get value() {",
+        "    return 1;",
+        "  }",
+        "  run() {",
+        "    return this.value;",
+        "  }",
+        "}",
+      ),
+      errors: [
+        {
+          message:
+            "function `Box.value` should be below its last caller `Box.run`",
+          line: 2,
+        },
+        {
+          message:
+            "function `Box.value` should be below its last caller `Box.run`",
           line: 3,
         },
       ],
