@@ -1,4 +1,5 @@
 import type { Comment } from "./comments.js";
+import { isDoc } from "./doclen.js";
 
 const NAMELESS = /^$/u;
 const TYPE_REFERENCE = /^(?:[\w$.]+(?:<[\w$.,\s<>[\]|&]*>)?)?$/u;
@@ -33,12 +34,15 @@ const TAG_ARGUMENTS = new Map([
   ["type", NAMELESS],
   ["typedef", NAMED],
 ]);
-const TAG_LINE = /^[\s*]*(?:@(\w+)\s*(.*?))?\s*$/u;
-const TYPE_EXPRESSION = /\{(?!@)[^{}]*\}/gu;
+const TAG_START = /(?=@\w)/u;
+const TAG_LINE = /^[\s*]*(?:@(\w+)(?:\s+(\S(?:.*\S)?))?\s*)?$/u;
+const TYPE_EXPRESSION = /\{(?!@)(?:[^{}"'`]|"[^"]*"|'[^']*'|`[^`]*`)*\}/gu;
 
 export function isTypeAnnotation(comment: Comment): boolean {
-  const lines = withoutTypes(comment.value).split("\n");
-  return comment.value.startsWith("*") && lines.every(isTypeLine);
+  const segments = withoutTypes(comment.value)
+    .split("\n")
+    .flatMap((line) => line.split(TAG_START));
+  return isDoc(comment) && segments.every(isTypeLine);
 }
 
 function withoutTypes(text: string): string {

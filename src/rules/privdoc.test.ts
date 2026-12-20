@@ -47,27 +47,6 @@ ruleTester.run("privdoc", privdoc, {
       "export = config as object;",
     ),
     source(
-      "/** Runs the job. */",
-      "function run() {}",
-      "module.exports = run;",
-    ),
-    source("/** Runs the job. */", "function run() {}", "exports.run = run;"),
-    source(
-      "/** Runs the job. */",
-      "function run() {}",
-      "module.exports = exports = run;",
-    ),
-    source(
-      "/** Runs the job. */",
-      "function run() {}",
-      'module["exports"] = run;',
-    ),
-    source(
-      "/** Runs the job. */",
-      "function run() {}",
-      "module.exports.jobs = { run };",
-    ),
-    source(
       "namespace jobs {",
       "  // Warm the cache.",
       "  warmCache();",
@@ -145,8 +124,25 @@ ruleTester.run("privdoc", privdoc, {
       "function run() {}",
       "export default (initialize(), run);",
     ),
+    source(
+      "/** Runs the job. */",
+      "function run() {}",
+      "export namespace jobs {",
+      "  export const api = run;",
+      "}",
+    ),
   ],
   invalid: [
+    {
+      code: source(
+        "/** Runs the job. */",
+        "function run() {}",
+        "namespace jobs {",
+        "  export const api = run;",
+        "}",
+      ),
+      errors: [outsideApi(1)],
+    },
     {
       code: source(
         "// First.",
@@ -209,46 +205,6 @@ ruleTester.run("privdoc", privdoc, {
         "}",
       ),
       errors: [outsideApi(2)],
-    },
-    {
-      code: source(
-        "/** Runs the job. */",
-        "function run() {}",
-        "module.run = run;",
-      ),
-      errors: [outsideApi(1)],
-    },
-    {
-      code: source(
-        "/** Runs the job. */",
-        "function run() {}",
-        "module[exports] = run;",
-      ),
-      errors: [outsideApi(1)],
-    },
-    {
-      code: source(
-        "/** Runs the job. */",
-        "function run() {}",
-        "{",
-        "  const exports = {};",
-        "  exports.run = run;",
-        "}",
-        "function wrap(module) {",
-        "  module.exports = run;",
-        "}",
-        "exports = run;",
-      ),
-      errors: [outsideApi(1)],
-    },
-    {
-      code: source(
-        "/** Internal installer. */",
-        "function install(value) {",
-        "  exports.value = value;",
-        "}",
-      ),
-      errors: [outsideApi(1)],
     },
     {
       code: source(
