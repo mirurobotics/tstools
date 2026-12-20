@@ -142,6 +142,11 @@ ruleTester.run("privdoc", privdoc, {
       "function stop() {}",
       "export const job = enabled ? run : (custom ?? stop);",
     ),
+    source(
+      "/** Runs the job. */",
+      "function run() {}",
+      "export const job = run ?? fallback;",
+    ),
   ],
   invalid: [
     {
