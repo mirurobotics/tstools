@@ -31,18 +31,14 @@ export const funccomment: Rule.RuleModule = {
     },
   },
   create(context) {
-    const bodies: Rule.Node[] = [];
+    const bodies: Block[] = [];
     return {
       ":function > BlockStatement": (node: Block): void => {
-        if (!isDescribeCallback(node.parent)) {
-          bodies.push(node);
-        }
+        bodies.push(node);
       },
       "Program:exit": (): void => {
         const { sourceCode } = context;
-        const inBody = new Set(
-          bodies.flatMap((body) => sourceCode.getCommentsInside(body)),
-        );
+        const inBody = bodyComments(sourceCode, bodies);
         for (const comment of reportedComments(sourceCode, inBody)) {
           context.report({
             loc: sourceCode.getLoc(comment),
@@ -53,6 +49,22 @@ export const funccomment: Rule.RuleModule = {
     };
   },
 };
+
+function bodyComments(sourceCode: SourceCode, bodies: Block[]): Set<Comment> {
+  const innermost = new Map<Comment, Block>();
+  for (const body of bodies) {
+    for (const comment of sourceCode.getCommentsInside(body)) {
+      innermost.set(comment, body);
+    }
+  }
+  const inBody = new Set<Comment>();
+  for (const [comment, body] of innermost) {
+    if (!isDescribeCallback(body.parent)) {
+      inBody.add(comment);
+    }
+  }
+  return inBody;
+}
 
 function reportedComments(
   sourceCode: SourceCode,

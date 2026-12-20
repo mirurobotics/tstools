@@ -53,6 +53,14 @@ ruleTester.run("funccomment", funccomment, {
       "});",
     ),
     source(
+      "function registerTests() {",
+      '  describe("job", () => {',
+      "    // Retries.",
+      '    it("retries", () => {});',
+      "  });",
+      "}",
+    ),
+    source(
       "function table() {",
       "  // prettier-ignore",
       "  return [1,0,0, 0,1,0];",
