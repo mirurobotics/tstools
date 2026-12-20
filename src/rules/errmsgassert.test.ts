@@ -37,6 +37,12 @@ ruleTester.run("errmsgassert", errmsgassert, {
     "assert.throws(run, RangeError);",
     'assert.throws(run, { code: "E_RUN" });',
     'assert.throws(run, "should throw");',
+    "assert.throws(run, new RangeError());",
+    "assert.ok(err.code, err.message);",
+    "assert.equal(err.code, 1, err.message);",
+    "assert.fail(err.message);",
+    'helper.toThrow("could not run");',
+    'expect.extend(matchers).toThrow("could not run");',
     "assert.ok(err.code);",
     "check.equal(err.message, 1);",
   ],
@@ -61,6 +67,10 @@ ruleTester.run("errmsgassert", errmsgassert, {
     invalid("assert.match(err.message, /could not/u);", 14),
     invalid("assert.throws(run, /could not/u);", 20),
     invalid('assert.rejects(run(), { message: "could not run" });', 23),
+    invalid('assert.throws(run, new Error("could not run"));', 20),
+    invalid('expect(run).toThrow(new Error("could not run"));', 21),
+    invalid('assert.equal("could not run", err.message);', 30),
+    invalid("assert.ok(err.message);", 11),
   ],
 });
 

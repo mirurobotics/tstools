@@ -3,6 +3,7 @@ import type { Rule } from "eslint";
 import { isExpect } from "./expect.js";
 
 type Call = Extract<Rule.Node, { type: "CallExpression" }>;
+type Callee = Call["callee"];
 type Argument = Call["arguments"][number];
 type Key = Extract<Rule.Node, { type: "MemberExpression" }>["property"];
 
@@ -12,6 +13,11 @@ const SNAPSHOT_MATCHERS = new Set([
   "toThrowErrorMatchingSnapshot",
 ]);
 const THROW_ASSERTS = new Set(["rejects", "throws"]);
+const ASSERT_OPERANDS = new Map([
+  ["fail", 0],
+  ["ifError", 1],
+  ["ok", 1],
+]);
 
 export const errmsgassert: Rule.RuleModule = {
   meta: {
@@ -47,18 +53,36 @@ function messageTexts(node: Call): (Argument | Call)[] {
     return [];
   }
   const method = callee.property.name;
+  if (isExpectChain(callee.object)) {
+    return matcherTexts(node, method);
+  }
+  const isAssert =
+    callee.object.type === "Identifier" && callee.object.name === "assert";
+  return isAssert ? assertTexts(node, method) : [];
+}
+
+function isExpectChain(node: Callee): boolean {
+  if (node.type === "MemberExpression") {
+    return isExpectChain(node.object);
+  }
+  return node.type === "CallExpression" && isExpect(node.callee);
+}
+
+function matcherTexts(node: Call, method: string): (Argument | Call)[] {
   if (SNAPSHOT_MATCHERS.has(method)) {
     return [node];
   }
-  if (THROW_MATCHERS.has(method)) {
-    return node.arguments.slice(0, 1).filter(isTextMatcher);
+  return THROW_MATCHERS.has(method)
+    ? node.arguments.slice(0, 1).filter(isTextMatcher)
+    : [];
+}
+
+function assertTexts(node: Call, method: string): Argument[] {
+  if (THROW_ASSERTS.has(method)) {
+    return node.arguments.slice(1, 2).filter(isMessageMatcher);
   }
-  if (callee.object.type !== "Identifier" || callee.object.name !== "assert") {
-    return [];
-  }
-  return THROW_ASSERTS.has(method)
-    ? node.arguments.slice(1, 2).filter(isPatternMatcher)
-    : node.arguments.filter(isMessageRead);
+  const operands = ASSERT_OPERANDS.get(method) ?? 2;
+  return node.arguments.slice(0, operands).filter(isMessageRead);
 }
 
 function isMessageRead(node: Argument): boolean {
@@ -73,13 +97,16 @@ function isTextMatcher(node: Argument): boolean {
   return (
     (node.type === "Literal" && typeof node.value === "string") ||
     node.type === "TemplateLiteral" ||
-    isPatternMatcher(node)
+    isMessageMatcher(node)
   );
 }
 
-function isPatternMatcher(node: Argument): boolean {
+function isMessageMatcher(node: Argument): boolean {
   if (node.type === "Literal") {
     return "regex" in node;
+  }
+  if (node.type === "NewExpression") {
+    return node.arguments.length > 0;
   }
   return (
     node.type === "ObjectExpression" &&
