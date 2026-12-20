@@ -12,9 +12,11 @@ import {
   isInFunctionBody,
   leadingRun,
 } from "./comments.js";
+import { isTypeAnnotation } from "./jsdoc.js";
 
 type Identifier = Extract<Rule.Node, { type: "Identifier" }>;
 type Member = Extract<Rule.Node, { type: "MemberExpression" }>;
+type Assignment = Extract<Rule.Node, { type: "AssignmentExpression" }>;
 
 const MEMBER_TYPES = new Set([
   "AccessorProperty",
@@ -59,9 +61,6 @@ const PASS_THROUGH_TYPES = new Set([
 ]);
 const SEPARATORS = new Set([",", ";"]);
 const VALUE_OPERATORS = new Set(["&&=", "=", "??=", "||="]);
-const TYPE_TAG =
-  /^[\s*]*(?:@(?:enum|overload|returns?|satisfies|this|type)|@(?:augments|extends|implements)(?:\s+[\w$.]+(?:<[\w$.,\s<>[\]|&]*>)?)?|@(?:arg|argument|callback|param|prop|property|template|typedef)\s+(?:\[[\w$.]+(?:=(?:[^[\]]|\[[^\]]*\])*)?\]|[\w$.]+)(?:\s*,\s*[\w$.]+)*|@import\b.*\bfrom\s+["'][^"']*["'])?\s*$/u;
-const TYPE_EXPRESSION = /\{(?!@)[^{}]*\}/gu;
 
 export const privdoc: Rule.RuleModule = {
   meta: {
@@ -163,8 +162,11 @@ function isExportedValue(
   if (parent === null) {
     return false;
   }
-  if (isExportsAssignment(sourceCode, parent)) {
-    return true;
+  if (isValueAssignment(parent, node)) {
+    return (
+      isExportsMember(sourceCode, parent.left as Rule.Node) ||
+      isExportedValue(sourceCode, parent, seen)
+    );
   }
   if (isWrapping(parent, node)) {
     return isExportedValue(sourceCode, parent, seen);
@@ -185,21 +187,28 @@ function isWrapping(parent: Rule.Node, node: Rule.Node): boolean {
   if (parent.type === "ConditionalExpression") {
     return parent.test !== node;
   }
-  if (parent.type === "AssignmentExpression") {
-    return parent.right === node && VALUE_OPERATORS.has(parent.operator);
-  }
   if (parent.type === "SequenceExpression") {
     return parent.expressions.at(-1) === node;
   }
   return isTypeWrapper(parent) || PASS_THROUGH_TYPES.has(parent.type);
 }
 
-function isExportsAssignment(sourceCode: SourceCode, node: Rule.Node): boolean {
+function isValueAssignment(
+  parent: Rule.Node,
+  node: Rule.Node,
+): parent is Assignment {
   return (
-    node.type === "AssignmentExpression" &&
-    VALUE_OPERATORS.has(node.operator) &&
-    node.left.type === "MemberExpression" &&
-    isExportsTarget(sourceCode, node.left as Rule.Node)
+    parent.type === "AssignmentExpression" &&
+    parent.right === node &&
+    VALUE_OPERATORS.has(parent.operator)
+  );
+}
+
+function isExportsMember(sourceCode: SourceCode, target: Rule.Node): boolean {
+  return (
+    target.type === "MemberExpression" &&
+    (isModuleExports(sourceCode, target) ||
+      isExportsTarget(sourceCode, target.object as Rule.Node))
   );
 }
 
@@ -207,11 +216,7 @@ function isExportsTarget(sourceCode: SourceCode, target: Rule.Node): boolean {
   if (target.type === "Identifier") {
     return target.name === "exports" && isBuiltin(sourceCode, target);
   }
-  return (
-    target.type === "MemberExpression" &&
-    (isModuleExports(sourceCode, target) ||
-      isExportsTarget(sourceCode, target.object as Rule.Node))
-  );
+  return isExportsMember(sourceCode, target);
 }
 
 function isModuleExports(sourceCode: SourceCode, member: Member): boolean {
@@ -276,19 +281,7 @@ function isComment(token: AST.Token | Comment): token is Comment {
 function isProse(comment: Comment): boolean {
   return (
     !isDirective(comment) &&
-    !isAnnotation(comment) &&
+    !isTypeAnnotation(comment) &&
     (comment.type as string) !== "Shebang"
   );
-}
-
-function isAnnotation(comment: Comment): boolean {
-  const lines = withoutTypes(comment.value).split("\n");
-  return (
-    comment.value.startsWith("*") && lines.every((line) => TYPE_TAG.test(line))
-  );
-}
-
-function withoutTypes(text: string): string {
-  const stripped = text.replace(TYPE_EXPRESSION, "");
-  return stripped === text ? text : withoutTypes(stripped);
 }
