@@ -8,11 +8,7 @@ type FunctionNode = Extract<Rule.Node, { type: FunctionType }>;
 type MemberType = "MethodDefinition" | "PropertyDefinition";
 type ClassMember = Extract<Rule.Node, { type: MemberType }>;
 type MemberNode = Extract<Rule.Node, { type: "MemberExpression" }>;
-
-interface Owner {
-  node: Rule.Node;
-  name: string;
-}
+type ClassNode = Extract<Rule.Node, { type: "ClassDeclaration" }>;
 
 interface FreeFunction {
   kind: "function";
@@ -25,7 +21,8 @@ interface FreeFunction {
 interface Method {
   kind: "method";
   key: string;
-  owner: Owner;
+  name: string;
+  owner: ClassNode;
   member: ClassMember;
   node: FunctionNode;
   callees: Set<Definition>;
@@ -42,6 +39,13 @@ interface Misplacement {
 
 const EXPORTS = new Set(["ExportDefaultDeclaration", "ExportNamedDeclaration"]);
 const THIS_MEMBER = "MemberExpression[object.type='ThisExpression']";
+const WRITE_PARENTS = new Set(["ArrayPattern", "RestElement"]);
+const WRITE_LEFTS = new Set([
+  "AssignmentExpression",
+  "AssignmentPattern",
+  "ForInStatement",
+  "ForOfStatement",
+]);
 const RECEIVERS = new Set([
   "FunctionDeclaration",
   "FunctionExpression",
@@ -104,19 +108,13 @@ function methodDefinition(
   node: FunctionNode,
   member: ClassMember,
 ): Method | undefined {
-  const owner = classOwner(member.parent.parent);
+  const owner = member.parent.parent;
   const key = memberName(member);
-  if (owner === undefined || key === undefined) {
+  if (owner?.type !== "ClassDeclaration" || !owner.id || key === undefined) {
     return undefined;
   }
-  return { kind: "method", key, owner, member, node, callees: new Set() };
-}
-
-function classOwner(node: Rule.Node | null): Owner | undefined {
-  if (node?.type !== "ClassDeclaration" || !node.id) {
-    return undefined;
-  }
-  return { node, name: node.id.name };
+  const name = `${owner.id.name}.${key}`;
+  return { kind: "method", key, name, owner, member, node, callees: new Set() };
 }
 
 function freeFunction(node: FunctionNode): FreeFunction | undefined {
@@ -236,16 +234,16 @@ function methodsNamed(
   member: MemberNode,
 ): Definition[] {
   const key = memberName(member);
-  if (caller?.kind !== "method" || key === undefined) {
+  if (caller?.kind !== "method" || key === undefined || isWritten(member)) {
     return [];
   }
   return definitions.filter(
     (definition) =>
       definition.kind === "method" &&
-      definition.owner.node === caller.owner.node &&
+      definition.owner === caller.owner &&
       definition.key === key &&
       definition.member.static === caller.member.static &&
-      isSetter(definition.member) === isAssigned(member),
+      isPlainMethod(definition.member),
   );
 }
 
@@ -263,17 +261,19 @@ function memberName(node: ClassMember | MemberNode): string | undefined {
   return key.type === "Identifier" ? key.name : undefined;
 }
 
-function isAssigned(member: MemberNode): boolean {
+function isWritten(member: MemberNode): boolean {
   const { parent } = member;
-  return (
-    parent.type === "AssignmentExpression" &&
-    parent.operator === "=" &&
-    parent.left === member
-  );
+  if (parent.type === "Property") {
+    return parent.parent.type === "ObjectPattern" && parent.value === member;
+  }
+  if (WRITE_LEFTS.has(parent.type)) {
+    return "left" in parent && parent.left === member;
+  }
+  return WRITE_PARENTS.has(parent.type);
 }
 
-function isSetter(member: ClassMember): boolean {
-  return member.type === "MethodDefinition" && member.kind === "set";
+function isPlainMethod(member: ClassMember): boolean {
+  return member.type === "PropertyDefinition" || member.kind === "method";
 }
 
 function misplaced(definitions: Definition[]): Misplacement[] {
@@ -318,7 +318,5 @@ function isInside(node: Rule.Node | null, outer: Rule.Node): boolean {
 }
 
 function label(definition: Definition): string {
-  return definition.kind === "method"
-    ? `${definition.owner.name}.${definition.key}`
-    : definition.key;
+  return definition.kind === "method" ? definition.name : definition.key;
 }

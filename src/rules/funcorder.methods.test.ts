@@ -88,6 +88,22 @@ ruleTester.run("funcorder", funcorder, {
       "  handler = () => 1;",
       "  configure() {",
       "    this.handler = () => 2;",
+      "    [this.handler] = [() => 3];",
+      "    ({ value: this.handler } = { value: () => 4 });",
+      "    for (this.handler of [() => 5]);",
+      "  }",
+      "}",
+    ),
+    source(
+      "class Box {",
+      "  constructor() {}",
+      "  set value(v: number) {}",
+      "  get value() {",
+      "    return 1;",
+      "  }",
+      "  run() {",
+      "    this.value = this.value + 1;",
+      "    return this.constructor;",
       "  }",
       "}",
     ),
@@ -165,31 +181,6 @@ ruleTester.run("funcorder", funcorder, {
           message:
             "function `Job.step` should be below its last caller `Job.run`",
           line: 2,
-        },
-      ],
-    },
-    {
-      code: source(
-        "class Box {",
-        "  set value(v: number) {}",
-        "  get value() {",
-        "    return 1;",
-        "  }",
-        "  run() {",
-        "    this.value = this.value + 1;",
-        "  }",
-        "}",
-      ),
-      errors: [
-        {
-          message:
-            "function `Box.value` should be below its last caller `Box.run`",
-          line: 2,
-        },
-        {
-          message:
-            "function `Box.value` should be below its last caller `Box.run`",
-          line: 3,
         },
       ],
     },
