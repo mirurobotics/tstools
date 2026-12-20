@@ -1,6 +1,7 @@
 import type { Linter } from "eslint";
 
 import { errfmt } from "./errfmt.js";
+import { fieldassert } from "./fieldassert.js";
 import { funccomment } from "./funccomment.js";
 import { funclen } from "./funclen.js";
 import { funcorder } from "./funcorder.js";
@@ -10,6 +11,7 @@ import { varname } from "./varname.js";
 
 const rules = {
   errfmt,
+  fieldassert,
   funccomment,
   funclen,
   funcorder,
