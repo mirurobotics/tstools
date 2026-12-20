@@ -1,8 +1,9 @@
-import { RuleTester } from "eslint";
+import { Linter, RuleTester } from "eslint";
 import tseslint from "typescript-eslint";
-import { describe, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { fieldassert } from "./fieldassert.js";
+import { miruConfig } from "./plugin.js";
 
 RuleTester.describe = describe;
 RuleTester.it = it;
@@ -169,4 +170,23 @@ ruleTester.run("fieldassert", fieldassert, {
       errors: [tooMany("this", 4, 1)],
     },
   ],
+});
+
+describe("fieldassert test files", () => {
+  const cwd = "/srv/tests/repo";
+  const linter = new Linter({ cwd });
+  const config: Linter.Config[] = [
+    { files: ["**/*.ts"], languageOptions: { parser: tseslint.parser } },
+    ...miruConfig,
+  ];
+  const code = repeat("assert.equal(opts.a, 1);");
+
+  it.each([
+    { file: "src/lib.test.ts", ruleIds: ["miru/fieldassert"] },
+    { file: "tests/run.ts", ruleIds: ["miru/fieldassert"] },
+    { file: "src/lib.ts", ruleIds: [] },
+  ])("should lint $file only if it is a test file", ({ file, ruleIds }) => {
+    const messages = linter.verify(code, config, `${cwd}/${file}`);
+    expect(messages.map((message) => message.ruleId)).toEqual(ruleIds);
+  });
 });
