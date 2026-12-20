@@ -2,7 +2,7 @@ import type { Rule } from "eslint";
 
 import type { TypeWrapperType } from "./binding.js";
 import { isTypeWrapper } from "./binding.js";
-import { isExpect } from "./expect.js";
+import { EQUALITY_MATCHERS, isAssert, isExpect } from "./expect.js";
 
 type Call = Extract<Rule.Node, { type: "CallExpression" }>;
 type Operand = Call["arguments"][number] | Call["callee"] | TypeWrapper;
@@ -18,7 +18,6 @@ interface Tally {
 }
 
 const MAX_FIELD_ASSERTS = 3;
-const EQUALITY_MATCHERS = new Set(["toBe", "toEqual", "toStrictEqual"]);
 const EQUALITY_ASSERTS = new Set([
   "deepEqual",
   "deepStrictEqual",
@@ -81,7 +80,7 @@ function assertedValue(node: Call): Operand | undefined {
     return undefined;
   }
   const method = callee.property.name;
-  if (callee.object.type === "Identifier" && callee.object.name === "assert") {
+  if (isAssert(callee.object)) {
     return EQUALITY_ASSERTS.has(method) ? node.arguments[0] : undefined;
   }
   const subject = callee.object;

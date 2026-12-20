@@ -2,11 +2,11 @@ import type { Rule, SourceCode } from "eslint";
 
 import type { TypeWrapperType } from "./binding.js";
 import { importSource, isBuiltin, isTypeWrapper } from "./binding.js";
-import { isExpect } from "./expect.js";
+import { isErrorClass } from "./errorclass.js";
+import { EQUALITY_MATCHERS, isAssert, isExpect } from "./expect.js";
 
 type Call = Extract<Rule.Node, { type: "CallExpression" }>;
 type Callee = Call["callee"];
-type Identifier = Extract<Callee, { type: "Identifier" }>;
 type Argument = Call["arguments"][number];
 type Key = Extract<Rule.Node, { type: "MemberExpression" }>["property"];
 type Operand = Argument | Callee | Key | TypeWrapper;
@@ -21,7 +21,6 @@ const SNAPSHOT_MATCHERS = new Set([
   "toThrowErrorMatchingInlineSnapshot",
   "toThrowErrorMatchingSnapshot",
 ]);
-const EQUALITY_MATCHERS = new Set(["toBe", "toEqual", "toStrictEqual"]);
 const THROW_ASSERTS = new Set(["rejects", "throws"]);
 const CHAI_MODULES = new Set(["chai", "vitest"]);
 const ASSERT_OPERANDS = new Map([
@@ -82,10 +81,6 @@ function messageTexts(node: Call, sourceCode: SourceCode): (Argument | Call)[] {
     isBuiltin(sourceCode, callee.object) ||
     CHAI_MODULES.has(importSource(sourceCode, callee.object) ?? "");
   return assertTexts(node, method, isChai);
-}
-
-function isAssert(node: Callee): node is Identifier {
-  return node.type === "Identifier" && node.name === "assert";
 }
 
 function isExpectChain(node: Callee): boolean {
@@ -208,12 +203,6 @@ function hasMessageKey(node: Argument): boolean {
         isMessageKey(property.key, property.computed),
     )
   );
-}
-
-function isErrorClass(node: Callee): boolean {
-  const identifier =
-    node.type === "MemberExpression" && !node.computed ? node.property : node;
-  return identifier.type === "Identifier" && identifier.name.endsWith("Error");
 }
 
 function isMessageKey(key: Key, computed: boolean): boolean {
