@@ -51,6 +51,7 @@ ruleTester.run("fieldassert", fieldassert, {
     repeat("expect.soft(req.a).not.toBe(1);"),
     repeat("check(req.a).toBe(1);"),
     repeat("check.soft(req.a).toBe(1);"),
+    repeat("expect.any(req.a).toBe(1);"),
     repeat("assert.ok(req.a);"),
     repeat("assert.equal(1, req.a);"),
     repeat("check.equal(req.a, 1);"),
