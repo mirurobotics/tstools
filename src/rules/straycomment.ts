@@ -16,7 +16,7 @@ export const straycomment: Rule.RuleModule = {
     schema: [],
     messages: {
       stray:
-        "comment is not attached to a declaration; remove it or make it a doc comment",
+        "comment is not attached to code; remove it or move it directly above the code it describes",
     },
   },
   create(context) {

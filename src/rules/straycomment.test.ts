@@ -46,6 +46,23 @@ ruleTester.run("straycomment", straycomment, {
     ),
     source("// Only a comment."),
     source(
+      'describe("job", () => {',
+      "  // Retries.",
+      '  it("retries", () => {});',
+      "});",
+    ),
+    source(
+      'describe("job", () => {',
+      '  it("retries", () => {',
+      "    call();",
+      "",
+      "    // funccomment reports this.",
+      "",
+      "    call();",
+      "  });",
+      "});",
+    ),
+    source(
       "function run() {",
       "  call();",
       "",
