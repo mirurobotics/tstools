@@ -50,11 +50,7 @@ function runText(run: Comment[]): string {
 
 function isCode(text: string, filePath: string): boolean {
   const parsed = parse(text, filePath);
-  return (
-    parsed !== undefined &&
-    parsed.ast.body.length > 0 &&
-    parsed.ast.body.every((statement) => isCodeStatement(parsed, statement))
-  );
+  return parsed !== undefined && areCode(parsed, parsed.ast.body);
 }
 
 function parse(text: string, filePath: string): SourceCode | undefined {
@@ -66,15 +62,22 @@ function parse(text: string, filePath: string): SourceCode | undefined {
   }
 }
 
+function areCode(parsed: SourceCode, statements: Statement[]): boolean {
+  const code = statements.filter(
+    (statement) => statement.type !== "EmptyStatement",
+  );
+  return (
+    code.length > 0 &&
+    code.every((statement) => isCodeStatement(parsed, statement))
+  );
+}
+
 function isCodeStatement(parsed: SourceCode, statement: Statement): boolean {
   if (statement.type === "LabeledStatement") {
     return isCodeStatement(parsed, statement.body);
   }
   if (statement.type === "BlockStatement") {
-    return (
-      statement.body.length > 0 &&
-      statement.body.every((inner) => isCodeStatement(parsed, inner))
-    );
+    return areCode(parsed, statement.body);
   }
   if (
     statement.type === "EmptyStatement" ||

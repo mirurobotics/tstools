@@ -25,6 +25,8 @@ ruleTester.run("commentedcode", commentedcode, {
     "// Returns the job id.",
     source("// Returns", "// nothing"),
     "// Note: retries",
+    "// Warning: deprecated;",
+    source("// done", "// start();"),
     "// See https://example.com/docs",
     "// eslint-disable-next-line no-console",
     "/* eslint-disable no-console */",
@@ -62,6 +64,14 @@ ruleTester.run("commentedcode", commentedcode, {
     {
       code: "//// legacy();",
       errors: [code(1)],
+    },
+    {
+      code: "// class Job {};",
+      errors: [code(1)],
+    },
+    {
+      code: source("// function stop() {", "//   cleanup();", "// };"),
+      errors: [{ ...code(1), endLine: 3 }],
     },
     {
       code: "// { legacy(); }",
