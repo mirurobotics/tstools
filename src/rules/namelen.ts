@@ -71,10 +71,6 @@ export const namelen: Rule.RuleModule = {
   },
 };
 
-function isOverride(node: { type: string }): boolean {
-  return "override" in node && node.override === true;
-}
-
 function memberName(node: Rule.Node): Name | undefined {
   if (!("key" in node) || node.computed) {
     return undefined;
@@ -88,17 +84,6 @@ function memberName(node: Rule.Node): Name | undefined {
 function memberKey(node: Rule.Node, name: Name): string {
   const isStatic = "static" in node && node.static === true;
   return `${String(isStatic)} ${name.type} ${name.name}`;
-}
-
-function checkName(context: Rule.RuleContext, node: Name, limit: number): void {
-  const length = [...node.name].length;
-  if (length > limit) {
-    context.report({
-      node,
-      messageId: "tooLong",
-      data: { name: node.name, length, limit },
-    });
-  }
 }
 
 function checkBindings(context: Rule.RuleContext): void {
@@ -119,6 +104,17 @@ function checkBindings(context: Rule.RuleContext): void {
     if (strictest !== undefined) {
       checkName(context, strictest.name, strictest.limit);
     }
+  }
+}
+
+function checkName(context: Rule.RuleContext, node: Name, limit: number): void {
+  const length = [...node.name].length;
+  if (length > limit) {
+    context.report({
+      node,
+      messageId: "tooLong",
+      data: { name: node.name, length, limit },
+    });
   }
 }
 
@@ -152,4 +148,8 @@ function definitionLimit(
   return isModuleVariable || property !== undefined
     ? MAX_CHARS
     : MAX_LOCAL_CHARS;
+}
+
+function isOverride(node: { type: string }): boolean {
+  return "override" in node && node.override === true;
 }
