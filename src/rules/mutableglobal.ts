@@ -1,7 +1,6 @@
-import type { Rule, SourceCode } from "eslint";
+import type { Rule } from "eslint";
 
-const GLOBAL_BLOCKS = new Set(["Program", "TSModuleDeclaration"]);
-const DECLARATION_FILE = /\.d\.[cm]?ts$/;
+import { isAmbient, isDeclarationFile, isModuleScope } from "./binding.js";
 
 type Declaration = Extract<Rule.Node, { type: "VariableDeclaration" }>;
 
@@ -16,7 +15,7 @@ export const mutableglobal: Rule.RuleModule = {
     },
   },
   create(context) {
-    if (DECLARATION_FILE.test(context.filename)) {
+    if (isDeclarationFile(context.filename)) {
       return {};
     }
     return {
@@ -26,7 +25,7 @@ export const mutableglobal: Rule.RuleModule = {
         }
         if (
           isAmbient(context.sourceCode, node) ||
-          !isGlobal(context.sourceCode, node)
+          !isModuleScope(context.sourceCode.getScope(node))
         ) {
           return;
         }
@@ -46,14 +45,3 @@ export const mutableglobal: Rule.RuleModule = {
     };
   },
 };
-
-function isAmbient(sourceCode: SourceCode, node: Declaration): boolean {
-  return [...sourceCode.getAncestors(node), node].some(
-    (ancestor) => "declare" in ancestor && ancestor.declare === true,
-  );
-}
-
-function isGlobal(sourceCode: SourceCode, node: Declaration): boolean {
-  const { block } = sourceCode.getScope(node);
-  return GLOBAL_BLOCKS.has(block.type);
-}
