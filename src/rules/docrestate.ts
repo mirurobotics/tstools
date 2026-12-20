@@ -1,6 +1,6 @@
 import type { Rule, SourceCode } from "eslint";
 
-import { isInBody, type Comment } from "./comments.js";
+import { type Comment, isInBody } from "./comments.js";
 import { isDoc } from "./doclen.js";
 import { EXPORTS } from "./funcorder.js";
 
