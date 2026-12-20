@@ -1,0 +1,102 @@
+import { RuleTester } from "eslint";
+import tseslint from "typescript-eslint";
+import { describe, it } from "vitest";
+
+import { privdoc } from "./privdoc.js";
+
+RuleTester.describe = describe;
+RuleTester.it = it;
+RuleTester.itOnly = it.only;
+
+const ruleTester = new RuleTester({
+  languageOptions: { parser: tseslint.parser },
+});
+
+function outsideApi(line: number): RuleTester.TestCaseError {
+  return { messageId: "outsideApi", line };
+}
+
+function source(...lines: string[]): string {
+  return lines.join("\n");
+}
+
+ruleTester.run("privdoc", privdoc, {
+  valid: [
+    source("/**", " * @type {number}", " */", "const retries = 3;"),
+    source(
+      '/** @import { Job } from "./job.js" */',
+      "const retries = 3;",
+      "/** @satisfies {Config} */",
+      "const config = {};",
+      "/** @template K, V */",
+      "function identity(value) {}",
+      "/** @typedef {{ id: string }} Job */",
+      "const jobs = [];",
+      "/**",
+      " * @typedef {object} Task",
+      " * @property {string} id",
+      " */",
+      "const tasks = [];",
+    ),
+    source(
+      "/**",
+      " * @param {number} value",
+      " * @param {number} [retries=3]",
+      " * @arg {object} [options]",
+      " * @argument {number} options.timeout",
+      " * @returns {number}",
+      " * @return {number}",
+      " */",
+      "function double(value, retries) {}",
+    ),
+    source(
+      "/** @type {",
+      " * { retries: number }",
+      " * } */",
+      "const options = { retries: 3 };",
+    ),
+    source(
+      "/** @extends {Base<string>} */",
+      "class Job extends Base {}",
+      "/** @augments {Base} */",
+      "class Task extends Base {}",
+      "/** @implements {Runner} */",
+      "class Worker {}",
+      "/**",
+      " * @overload",
+      " * @param {string} value",
+      " * @returns {void}",
+      " */",
+      "function parse(value) {}",
+    ),
+  ],
+  invalid: [
+    {
+      code: source("/** @returns The job id. */", "function run() {}"),
+      errors: [outsideApi(1)],
+    },
+    {
+      code: source(
+        "/** @param {number} value The input. */",
+        "function double(value) {}",
+        "/** @template T The element type. */",
+        "function first(items) {}",
+        "/** @returns Nothing. */",
+        "function stop() {}",
+        "/** @param retries=3 Number of retries. */",
+        "function retry(retries) {}",
+      ),
+      errors: [outsideApi(1), outsideApi(3), outsideApi(5), outsideApi(7)],
+    },
+    {
+      code: source(
+        "/**",
+        " * @deprecated",
+        " * Runs the job.",
+        " */",
+        "function run() {}",
+      ),
+      errors: [outsideApi(1)],
+    },
+  ],
+});
