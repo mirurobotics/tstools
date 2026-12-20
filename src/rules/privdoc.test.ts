@@ -119,6 +119,13 @@ ruleTester.run("privdoc", privdoc, {
       "const jobs = [];",
     ),
     source(
+      "/**",
+      " * @param {number} value",
+      " * @returns {number}",
+      " */",
+      "function double(value) {}",
+    ),
+    source(
       "/** @type {",
       " * { retries: number }",
       " * } */",
@@ -151,6 +158,13 @@ ruleTester.run("privdoc", privdoc, {
   invalid: [
     {
       code: source("/** @returns The job id. */", "function run() {}"),
+      errors: [outsideApi(1)],
+    },
+    {
+      code: source(
+        "/** @param {number} value The input. */",
+        "function double(value) {}",
+      ),
       errors: [outsideApi(1)],
     },
     {

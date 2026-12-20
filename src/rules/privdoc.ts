@@ -57,7 +57,8 @@ const PASS_THROUGH_TYPES = new Set([
   "SpreadElement",
 ]);
 const SEPARATORS = new Set([",", ";"]);
-const TYPE_TAG = /^[\s*]*(?:@(?:import|satisfies|template|type|typedef)\b|$)/u;
+const TYPE_TAG =
+  /^[\s*]*(?:@(?:import|satisfies|template|type|typedef)\b|@(?:arg|argument|param)\s+\[?[\w$.]+\]?\s*$|@returns?\s*$|$)/u;
 const TYPE_EXPRESSION = /\{(?!@)[^{}]*\}/gu;
 
 export const privdoc: Rule.RuleModule = {
