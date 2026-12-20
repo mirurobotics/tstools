@@ -1,6 +1,6 @@
 import type { AST, Rule, SourceCode } from "eslint";
 
-import { type Comment, commentRuns } from "./comments.js";
+import { type Comment, commentRuns, commentText } from "./comments.js";
 
 interface CommentLine {
   loc: AST.SourceLocation;
@@ -13,7 +13,6 @@ interface Marker {
 }
 
 const LINE_BREAK = /\r\n|[\n\r\u2028\u2029]/u;
-const LEADING_SLASHES = /^\/+/u;
 const LEADING_BULLETS = /^[\s*-]+/u;
 const MARKER = /^(TODO|FIXME)(?:[:(\s]|$)/u;
 const LINK = /https?:\/\/[\w-]+\.[\w-]/iu;
@@ -52,16 +51,11 @@ export const todoissue: Rule.RuleModule = {
 };
 
 function commentLines(sourceCode: SourceCode, comment: Comment): CommentLine[] {
-  return commentTexts(comment).map((text, index) => ({
+  const texts = commentText(comment).split(LINE_BREAK);
+  return texts.map((text, index) => ({
     loc: lineLocation(sourceCode, comment, index),
     text: text.replace(LEADING_BULLETS, ""),
   }));
-}
-
-function commentTexts(comment: Comment): string[] {
-  return comment.type === "Line"
-    ? [comment.value.replace(LEADING_SLASHES, "")]
-    : comment.value.split(LINE_BREAK);
 }
 
 function lineLocation(
