@@ -56,10 +56,19 @@ function isCode(text: string, filePath: string): boolean {
 function parse(text: string, filePath: string): SourceCode | undefined {
   try {
     const { ast } = parser.parseForESLint(text, { filePath });
-    return new SourceCode(text, ast as AST.Program);
+    return isProgram(ast) ? new SourceCode(text, ast) : undefined;
   } catch {
     return undefined;
   }
+}
+
+function isProgram(ast: unknown): ast is AST.Program {
+  return (
+    typeof ast === "object" &&
+    ast !== null &&
+    "type" in ast &&
+    ast.type === "Program"
+  );
 }
 
 function areCode(parsed: SourceCode, statements: Statement[]): boolean {
