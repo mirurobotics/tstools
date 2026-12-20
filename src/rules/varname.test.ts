@@ -28,23 +28,23 @@ function tooShort(
 const TEST_CASE = source("function run() {", "  let tc = 1;", "}");
 
 const TEST_FILES = [
-  "src/rules/varname.test.ts",
-  "src/view.spec.tsx",
-  "src/cli.test.mjs",
-  "tests/run.ts",
-  "src/__tests__/lib.ts",
+  "src/rules/varname.test.js",
+  "src/view.spec.mjs",
+  "src/cli.test.cjs",
+  "tests/run.js",
+  "src/__tests__/lib.js",
 ];
 
 const NON_TEST_FILES = [
-  "src/lib.ts",
-  "src/contests/lib.ts",
-  "src/test.ts",
-  "src/lib.testing.ts",
+  "src/lib.js",
+  "src/contests/lib.js",
+  "src/test.js",
+  "src/lib.testing.js",
 ];
 
 ruleTester.run("varname", varname, {
   valid: [
-    ...TEST_FILES.map((filename) => ({ code: TEST_CASE, filename })),
+    { code: TEST_CASE, options: [{ allow: ["tc"] }] },
     source("const xa = 1;", "export const xb = 2;", "declare const xc: 1;"),
     source(
       'import ab from "ab";',
@@ -76,18 +76,13 @@ ruleTester.run("varname", varname, {
     source("function run(abc) {", "  let äbc, 𝑥yz;", "}"),
   ],
   invalid: [
-    ...NON_TEST_FILES.map((filename) => ({
-      code: TEST_CASE,
-      filename,
-      errors: [tooShort("tc", 2, 7)],
-    })),
     {
       code: TEST_CASE,
       errors: [tooShort("tc", 2, 7)],
     },
     {
       code: source("function run() {", "  let xy = 1;", "}"),
-      filename: "src/lib.test.ts",
+      options: [{ allow: ["tc"] }],
       errors: [tooShort("xy", 2, 7)],
     },
     {
@@ -159,13 +154,17 @@ ruleTester.run("varname", varname, {
 });
 
 describe("varname test files", () => {
-  const linter = new Linter({ cwd: "/srv/tests/repo" });
+  const cwd = "/srv/tests/repo";
+  const linter = new Linter({ cwd });
 
   it.each([
-    { filename: "/srv/tests/repo/src/lib.js", ruleIds: ["miru/varname"] },
-    { filename: "/srv/tests/repo/tests/run.js", ruleIds: [] },
-  ])("should resolve $filename from the lint cwd", ({ filename, ruleIds }) => {
-    const messages = linter.verify(TEST_CASE, miruConfig, filename);
+    ...TEST_FILES.map((file) => ({ file, ruleIds: [] })),
+    ...NON_TEST_FILES.map((file) => ({
+      file,
+      ruleIds: ["miru/varname"],
+    })),
+  ])("should resolve $file from the lint cwd", ({ file, ruleIds }) => {
+    const messages = linter.verify(TEST_CASE, miruConfig, `${cwd}/${file}`);
     expect(messages.map((message) => message.ruleId)).toEqual(ruleIds);
   });
 });

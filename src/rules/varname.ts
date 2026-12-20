@@ -1,14 +1,9 @@
-import { relative, sep } from "node:path";
-
 import type { Rule, Scope, SourceCode } from "eslint";
 
 type Identifier = Scope.Definition["name"];
 
 const MIN_CHARS = 3;
 const ALLOWED_NAMES = new Set(["i", "a", "b", "ok", "id", "db", "tx", "rx"]);
-const TEST_CASE_NAME = "tc";
-const TEST_DIRS = new Set(["tests", "__tests__"]);
-const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/u;
 const FUNCTIONS_WITH_BODY = new Set([
   "ArrowFunctionExpression",
   "FunctionDeclaration",
@@ -21,16 +16,31 @@ export const varname: Rule.RuleModule = {
     docs: {
       description: `Require variable names of at least ${MIN_CHARS} chars`,
     },
-    schema: [],
+    schema: [
+      {
+        type: "object",
+        properties: {
+          allow: {
+            type: "array",
+            items: { type: "string" },
+            uniqueItems: true,
+          },
+        },
+        additionalProperties: false,
+      },
+    ],
     messages: {
       tooShort:
         "variable name `{{name}}` is shorter than {{min}} chars; use a descriptive name",
     },
   },
   create(context) {
+    const allowed = new Set<string>([
+      ...ALLOWED_NAMES,
+      ...(context.options[0]?.allow ?? []),
+    ]);
     return {
       Program: (): void => {
-        const allowed = allowedNames(context);
         for (const binding of checkedBindings(context.sourceCode)) {
           if (!isAllowed(binding.name, allowed)) {
             context.report({
@@ -44,19 +54,6 @@ export const varname: Rule.RuleModule = {
     };
   },
 };
-
-function allowedNames(context: Rule.RuleContext): Set<string> {
-  return isTestFile(context)
-    ? new Set([...ALLOWED_NAMES, TEST_CASE_NAME])
-    : ALLOWED_NAMES;
-}
-
-function isTestFile(context: Rule.RuleContext): boolean {
-  const path = relative(context.cwd, context.filename);
-  return (
-    TEST_FILE.test(path) || path.split(sep).some((part) => TEST_DIRS.has(part))
-  );
-}
 
 function checkedBindings(sourceCode: SourceCode): Identifier[] {
   return sourceCode.scopeManager.scopes

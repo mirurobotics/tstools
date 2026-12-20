@@ -6,10 +6,17 @@ import { todoissue } from "./todoissue.js";
 import { varname } from "./varname.js";
 
 const rules = { funccomment, funclen, todoissue, varname };
+const TEST_FILES = ["**/*.{test,spec}.*", "**/tests/**", "**/__tests__/**"];
 
-export const miruConfig: Linter.Config = {
-  plugins: { miru: { rules } },
-  rules: Object.fromEntries(
-    Object.keys(rules).map((name) => [`miru/${name}`, "error"] as const),
-  ),
-};
+export const miruConfig: Linter.Config[] = [
+  {
+    plugins: { miru: { rules } },
+    rules: Object.fromEntries(
+      Object.keys(rules).map((name) => [`miru/${name}`, "error"] as const),
+    ),
+  },
+  {
+    files: TEST_FILES,
+    rules: { "miru/varname": ["error", { allow: ["tc"] }] },
+  },
+];
