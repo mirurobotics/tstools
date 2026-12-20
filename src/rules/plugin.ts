@@ -1,11 +1,12 @@
 import type { Linter } from "eslint";
 
+import { errfmt } from "./errfmt.js";
 import { funccomment } from "./funccomment.js";
 import { funclen } from "./funclen.js";
 import { todoissue } from "./todoissue.js";
 import { varname } from "./varname.js";
 
-const rules = { funccomment, funclen, todoissue, varname };
+const rules = { errfmt, funccomment, funclen, todoissue, varname };
 const TEST_FILES = ["**/*.{test,spec}.*", "**/tests/**", "**/__tests__/**"];
 
 export const miruConfig: Linter.Config[] = [
