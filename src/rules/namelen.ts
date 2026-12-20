@@ -13,7 +13,7 @@ const MAX_LOCAL_CHARS = 20;
 const ITEM_DEFINITIONS = new Set([
   "ClassName",
   "FunctionName",
-  "TSEnumMember",
+  "TSEnumMemberName",
   "TSEnumName",
   "Type",
 ]);
