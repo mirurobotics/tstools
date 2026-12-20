@@ -38,7 +38,7 @@ export const namelen: Rule.RuleModule = {
     if (isDeclarationFile(context.filename)) {
       return {};
     }
-    const checkedMembers = new Map<Rule.Node, Set<string>>();
+    const checkedMembers = new Map<Rule.Node | null, Set<string>>();
     const checkMember = (node: Rule.Node): void => {
       if (isOverride(node) || isAmbient(context.sourceCode, node)) {
         return;
