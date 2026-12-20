@@ -243,6 +243,15 @@ ruleTester.run("privdoc", privdoc, {
     },
     {
       code: source(
+        "/** Internal installer. */",
+        "function install(value) {",
+        "  exports.value = value;",
+        "}",
+      ),
+      errors: [outsideApi(1)],
+    },
+    {
+      code: source(
         "/** Latest. */",
         "let job;",
         "export const latest = (job = next);",

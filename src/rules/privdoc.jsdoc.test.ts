@@ -73,9 +73,22 @@ ruleTester.run("privdoc", privdoc, {
       " * @returns {void}",
       " */",
       "function parse(value) {}",
+      "/** @constructor */",
+      "function Scheduler() {}",
+      "class Registry {",
+      "  /**",
+      "   * @private",
+      "   * @readonly",
+      "   */",
+      "  size = 0;",
+      "}",
     ),
   ],
   invalid: [
+    {
+      code: source("/** @private Internal queue. */", "class Queue {}"),
+      errors: [outsideApi(1)],
+    },
     {
       code: source(
         "/** @extends Base<T> The base queue. */",

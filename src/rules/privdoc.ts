@@ -135,8 +135,14 @@ function isDeclaredExport(
   node: Rule.Node,
   seen: Set<Scope.Variable>,
 ): boolean {
-  const variables = sourceCode.getDeclaredVariables(node);
+  const variables = sourceCode
+    .getDeclaredVariables(node)
+    .filter((variable) => !isParameter(variable));
   return variables.some((variable) => isExported(sourceCode, variable, seen));
+}
+
+function isParameter(variable: Scope.Variable): boolean {
+  return variable.defs.some((definition) => definition.type === "Parameter");
 }
 
 function isExported(
