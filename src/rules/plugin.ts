@@ -5,12 +5,31 @@ import { funccomment } from "./funccomment.js";
 import { funclen } from "./funclen.js";
 import { mutableglobal } from "./mutableglobal.js";
 import { todoissue } from "./todoissue.js";
+import { varname } from "./varname.js";
 
-const rules = { errfmt, funccomment, funclen, mutableglobal, todoissue };
-
-export const miruConfig: Linter.Config = {
-  plugins: { miru: { rules } },
-  rules: Object.fromEntries(
-    Object.keys(rules).map((name) => [`miru/${name}`, "error"] as const),
-  ),
+const rules = {
+  errfmt,
+  funccomment,
+  funclen,
+  mutableglobal,
+  todoissue,
+  varname,
 };
+const TEST_FILES = [
+  "**/*.{test,spec}.{cjs,cts,js,jsx,mjs,mts,ts,tsx}",
+  "**/tests/**",
+  "**/__tests__/**",
+];
+
+export const miruConfig: Linter.Config[] = [
+  {
+    plugins: { miru: { rules } },
+    rules: Object.fromEntries(
+      Object.keys(rules).map((name) => [`miru/${name}`, "error"] as const),
+    ),
+  },
+  {
+    files: TEST_FILES,
+    rules: { "miru/varname": ["error", { allow: ["tc"] }] },
+  },
+];
