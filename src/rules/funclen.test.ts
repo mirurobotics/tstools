@@ -12,16 +12,16 @@ const ruleTester = new RuleTester({
   languageOptions: { parser: tseslint.parser },
 });
 
-function source(...lines: string[]): string {
-  return lines.join("\n");
-}
-
 function statements(count: number): string {
   return source(...Array.from({ length: count }, (_, i) => `  call(${i});`));
 }
 
 function properties(count: number): string {
   return source(...Array.from({ length: count }, (_, i) => `    k${i}: ${i},`));
+}
+
+function source(...lines: string[]): string {
+  return lines.join("\n");
 }
 
 ruleTester.run("funclen", funclen, {
