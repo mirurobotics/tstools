@@ -1,7 +1,13 @@
 import type { Rule, SourceCode } from "eslint";
 
-import type { TypeWrapperType } from "./binding.js";
-import { importSource, isBuiltin, isTypeWrapper } from "./binding.js";
+import type { TypeWrapper } from "./binding.js";
+import {
+  identifierKeyName,
+  importSource,
+  isBuiltin,
+  isTypeWrapper,
+  propertyKey,
+} from "./binding.js";
 import { isErrorClass } from "./errorclass.js";
 import { EQUALITY_MATCHERS, isAssert, isExpect } from "./expect.js";
 
@@ -9,15 +15,12 @@ type Call = Extract<Rule.Node, { type: "CallExpression" }>;
 type Callee = Call["callee"];
 type Identifier = Extract<Callee, { type: "Identifier" }>;
 type Argument = Call["arguments"][number];
-type Key = Extract<Rule.Node, { type: "MemberExpression" }>["property"];
+type Member = Extract<Callee, { type: "MemberExpression" }>;
+type Key = Member["property"];
 type ObjectLiteral = Extract<Rule.Node, { type: "ObjectExpression" }>;
 type Entry = ObjectLiteral["properties"][number];
-type Operand = Argument | Callee | Key | TypeWrapper;
-
-interface TypeWrapper {
-  type: TypeWrapperType;
-  expression: Operand;
-}
+type Property = Extract<Entry, { type: "Property" }>;
+type Operand = Argument | Callee | Key | TypeWrapper<Operand>;
 
 const THROW_MATCHERS = new Set(["toThrow", "toThrowError"]);
 const SNAPSHOT_MATCHERS = new Set([
@@ -72,13 +75,13 @@ function messageTexts(node: Call, sourceCode: SourceCode): (Argument | Call)[] {
   if (isExpect(callee) || isAssert(callee)) {
     return node.arguments.slice(0, 1).filter(isMessageRead);
   }
-  if (callee.type !== "MemberExpression" || callee.computed) {
+  if (callee.type !== "MemberExpression") {
     return [];
   }
-  if (callee.property.type !== "Identifier") {
+  const method = identifierKeyName(callee);
+  if (method === undefined) {
     return [];
   }
-  const method = callee.property.name;
   if (isExpectChain(callee.object)) {
     return matcherTexts(node, method);
   }
@@ -152,9 +155,7 @@ function chaiThrowTexts(node: Call): Argument[] {
 
 function isMessageRead(node: Operand): boolean {
   if (node.type === "MemberExpression") {
-    return (
-      isMessageKey(node.property, node.computed) || isMessageRead(node.object)
-    );
+    return isMessageKey(node) || isMessageRead(node.object);
   }
   return subexpressions(node).some(isMessageRead);
 }
@@ -227,14 +228,13 @@ function isMessageEntry(entry: Entry): boolean {
   if (entry.type !== "Property") {
     return false;
   }
-  return isMessageKey(entry.key, entry.computed);
+  return isMessageKey(entry);
 }
 
-function isMessageKey(key: Key, computed: boolean): boolean {
-  if (!computed && key.type === "Identifier") {
-    return key.name === "message";
-  }
-  return isMessageString(key);
+function isMessageKey(node: Member | Property): boolean {
+  return (
+    identifierKeyName(node) === "message" || isMessageString(propertyKey(node))
+  );
 }
 
 function isMessageString(node: Argument | Key): boolean {

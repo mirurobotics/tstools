@@ -1,5 +1,7 @@
 import type { Rule } from "eslint";
 
+import { identifierKeyName } from "./binding.js";
+
 const ERROR_SUFFIX = "Error";
 const CAPITAL_START = /^\p{Uppercase}/u;
 
@@ -9,11 +11,10 @@ export function isErrorClass(reference: Reference): boolean {
   switch (reference.type) {
     case "Identifier":
       return isErrorClassName(reference.name);
-    case "MemberExpression":
-      if (reference.computed || reference.property.type !== "Identifier") {
-        return false;
-      }
-      return isErrorClassName(reference.property.name);
+    case "MemberExpression": {
+      const name = identifierKeyName(reference);
+      return name !== undefined && isErrorClassName(name);
+    }
     default:
       return false;
   }

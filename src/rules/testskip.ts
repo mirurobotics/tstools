@@ -1,6 +1,10 @@
 import type { JSSyntaxElement, Rule, Scope, SourceCode } from "eslint";
 
-import { isImportedOrGlobal, isTypeWrapper } from "./binding.js";
+import {
+  identifierKeyName,
+  isImportedOrGlobal,
+  isTypeWrapper,
+} from "./binding.js";
 import { rootCallee } from "./describe.js";
 
 type Member = Extract<Rule.Node, { type: "MemberExpression" }>;
@@ -99,10 +103,7 @@ function destructuredSkips(pattern: Pattern): Skip[] {
 }
 
 function isSkipProperty(property: PatternProperty): boolean {
-  if (property.type !== "Property" || property.computed) {
-    return false;
-  }
-  return property.key.type === "Identifier" && property.key.name === SKIP;
+  return property.type === "Property" && identifierKeyName(property) === SKIP;
 }
 
 function memberSkips(
@@ -134,26 +135,23 @@ function isSkipAccess(
   if (member?.type !== "MemberExpression" || member.object !== object) {
     return false;
   }
-  if (member.computed || member.property.type !== "Identifier") {
-    return false;
-  }
-  return member.property.name === SKIP;
+  return identifierKeyName(member) === SKIP;
 }
 
 function modifierName(
   sourceCode: SourceCode,
   member: Member,
 ): string | undefined {
-  const { property } = member;
-  if (member.computed || property.type !== "Identifier") {
+  const modifier = identifierKeyName(member);
+  if (modifier === undefined || !SKIP_MODIFIERS.has(modifier)) {
     return undefined;
   }
   const root = rootCallee(member.object);
-  if (root.type !== "Identifier" || !SKIP_MODIFIERS.has(property.name)) {
+  if (root.type !== "Identifier") {
     return undefined;
   }
   return isTestName(sourceCode, root, TEST_CALLEES)
-    ? `${root.name}.${property.name}`
+    ? `${root.name}.${modifier}`
     : undefined;
 }
 

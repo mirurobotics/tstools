@@ -1,6 +1,6 @@
 import type { Rule, Scope, SourceCode } from "eslint";
 
-import { isTypeWrapper } from "./binding.js";
+import { isTypeWrapper, propertyKey } from "./binding.js";
 import type {
   ClassMember,
   Definition,
@@ -268,7 +268,7 @@ function isNamedSibling(
 }
 
 function memberName(node: ClassMember | MemberNode): string | undefined {
-  const key = node.type === "MemberExpression" ? node.property : node.key;
+  const key = propertyKey(node);
   if (node.computed) {
     return undefined;
   }

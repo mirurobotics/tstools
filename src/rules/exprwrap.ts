@@ -1,11 +1,11 @@
 import type { AST, Rule, SourceCode } from "eslint";
 
-import type { TypeWrapperType } from "./binding.js";
+import type { TypeWrapper } from "./binding.js";
 import { isTypeWrapper } from "./binding.js";
 
 type OperationType = "BinaryExpression" | "LogicalExpression";
 type Operation = Extract<Rule.Node, { type: OperationType }>;
-type Operand = Operation["left"] | TypeWrapper;
+type Operand = Operation["left"] | TypeWrapper<Operand>;
 
 const UNFORCED_OPERATION = [
   ":matches(BinaryExpression, LogicalExpression)",
@@ -13,11 +13,6 @@ const UNFORCED_OPERATION = [
   ":not(:has(TemplateElement[value.raw=/\\n/]))",
 ].join("");
 const ADDITIVE = new Set(["+", "-"]);
-
-interface TypeWrapper {
-  type: TypeWrapperType;
-  expression: Operand;
-}
 
 interface Chain {
   operations: Operation[];

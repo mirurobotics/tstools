@@ -1,16 +1,12 @@
 import type { Rule } from "eslint";
 
-import type { TypeWrapperType } from "./binding.js";
-import { isTypeWrapper } from "./binding.js";
+import type { TypeWrapper } from "./binding.js";
+import { identifierKeyName, isTypeWrapper } from "./binding.js";
 import { EQUALITY_MATCHERS, isAssert, isExpect } from "./expect.js";
 
 type Call = Extract<Rule.Node, { type: "CallExpression" }>;
-type Operand = Call["arguments"][number] | Call["callee"] | TypeWrapper;
-
-interface TypeWrapper {
-  type: TypeWrapperType;
-  expression: Operand;
-}
+type Operand =
+  Call["arguments"][number] | Call["callee"] | TypeWrapper<Operand>;
 
 interface Tally {
   first: Call;
@@ -72,13 +68,13 @@ function assertedReceiver(node: Call): string | undefined {
 
 function assertedValue(node: Call): Operand | undefined {
   const { callee } = node;
-  if (callee.type !== "MemberExpression" || callee.computed) {
+  if (callee.type !== "MemberExpression") {
     return undefined;
   }
-  if (callee.property.type !== "Identifier") {
+  const method = identifierKeyName(callee);
+  if (method === undefined) {
     return undefined;
   }
-  const method = callee.property.name;
   if (isAssert(callee.object)) {
     return EQUALITY_ASSERTS.has(method) ? node.arguments[0] : undefined;
   }

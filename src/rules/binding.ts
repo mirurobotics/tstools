@@ -2,6 +2,9 @@ import type { Scope, SourceCode } from "eslint";
 
 type Identifier = Scope.Definition["name"];
 type Node = Parameters<SourceCode["getAncestors"]>[0];
+type Member = Extract<Node, { type: "MemberExpression" }>;
+type KeyType = "MethodDefinition" | "Property" | "PropertyDefinition";
+type Keyed = Member | Extract<Node, { type: KeyType }>;
 
 const WRAPPER_TYPES = [
   "TSAsExpression",
@@ -10,7 +13,12 @@ const WRAPPER_TYPES = [
   "TSTypeAssertion",
 ] as const;
 
-export type TypeWrapperType = (typeof WRAPPER_TYPES)[number];
+type TypeWrapperType = (typeof WRAPPER_TYPES)[number];
+
+export interface TypeWrapper<T> {
+  type: TypeWrapperType;
+  expression: T;
+}
 
 const MODULE_BLOCKS = new Set<string>(["Program", "TSModuleDeclaration"]);
 const TYPE_WRAPPERS: ReadonlySet<string> = new Set(WRAPPER_TYPES);
@@ -34,6 +42,18 @@ export function isTypeWrapper<T extends { type: string }>(
   node: T | null | undefined,
 ): node is Extract<T, { type: TypeWrapperType }> {
   return TYPE_WRAPPERS.has(node?.type ?? "");
+}
+
+export function identifierKeyName(node: Keyed): string | undefined {
+  const key = propertyKey(node);
+  if (node.computed || key.type !== "Identifier") {
+    return undefined;
+  }
+  return key.name;
+}
+
+export function propertyKey(node: Keyed): Member["property"] {
+  return node.type === "MemberExpression" ? node.property : node.key;
 }
 
 export function isBuiltin(sourceCode: SourceCode, name: Identifier): boolean {
