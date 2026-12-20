@@ -1,15 +1,14 @@
 import type { Rule } from "eslint";
 
+import type { TypeWrapperType } from "./binding.js";
+import { isTypeWrapper } from "./binding.js";
+
 type Call = Extract<Rule.Node, { type: "CallExpression" }>;
 type Member = Extract<Rule.Node, { type: "MemberExpression" }>;
 type Operand = Call["arguments"][number] | Call["callee"] | TypeWrapper;
 
 interface TypeWrapper {
-  type:
-    | "TSAsExpression"
-    | "TSNonNullExpression"
-    | "TSSatisfiesExpression"
-    | "TSTypeAssertion";
+  type: TypeWrapperType;
   expression: Operand;
 }
 
@@ -110,6 +109,9 @@ function isIdentifier(
 }
 
 function rootReceiver(node: Operand, hasField: boolean): string | undefined {
+  if (isTypeWrapper(node)) {
+    return rootReceiver(node.expression, hasField);
+  }
   switch (node.type) {
     case "MemberExpression":
       return rootReceiver(node.object, hasField || !node.computed);
@@ -118,10 +120,6 @@ function rootReceiver(node: Operand, hasField: boolean): string | undefined {
         ? rootReceiver(node.callee.object, hasField)
         : undefined;
     case "ChainExpression":
-    case "TSAsExpression":
-    case "TSNonNullExpression":
-    case "TSSatisfiesExpression":
-    case "TSTypeAssertion":
       return rootReceiver(node.expression, hasField);
     case "AwaitExpression":
     case "UnaryExpression":
