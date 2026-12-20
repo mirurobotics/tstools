@@ -1,4 +1,4 @@
-import type { SourceCode } from "eslint";
+import type { Rule, SourceCode } from "eslint";
 
 type Node = Parameters<SourceCode["getAncestors"]>[0];
 type Member = Extract<Node, { type: "MemberExpression" }>;
@@ -20,6 +20,10 @@ export interface TypeWrapper<T> {
 }
 
 const TYPE_WRAPPERS: ReadonlySet<string> = new Set(WRAPPER_TYPES);
+
+export function isRuleNode(node: object | null): node is Rule.Node {
+  return node !== null && "parent" in node;
+}
 
 export function isTypeWrapper<T extends { type: string }>(
   node: T | null | undefined,

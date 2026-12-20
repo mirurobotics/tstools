@@ -1,7 +1,7 @@
 import type { Rule, SourceCode } from "eslint";
 
-import { isRuleNode } from "./binding.js";
 import { isDescribeCallback } from "./describe.js";
+import { isRuleNode } from "./nodeshape.js";
 
 export type Comment = ReturnType<SourceCode["getAllComments"]>[number];
 
