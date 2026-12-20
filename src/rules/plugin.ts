@@ -5,6 +5,7 @@ import { doclen } from "./doclen.js";
 import { docrestate } from "./docrestate.js";
 import { errfmt } from "./errfmt.js";
 import { errmsgassert } from "./errmsgassert.js";
+import { exprwrap } from "./exprwrap.js";
 import { fieldassert } from "./fieldassert.js";
 import { funccomment } from "./funccomment.js";
 import { funclen } from "./funclen.js";
@@ -23,6 +24,7 @@ const rules = {
   docrestate,
   errfmt,
   errmsgassert,
+  exprwrap,
   fieldassert,
   funccomment,
   funclen,

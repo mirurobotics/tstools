@@ -82,9 +82,8 @@ function isChecked(def: Scope.Definition, scope: Scope.Scope): boolean {
 }
 
 function isAllowed(name: string, allowed: Set<string>): boolean {
-  return (
-    [...name].length >= MIN_CHARS ||
-    name.startsWith("_") ||
-    allowed.has(name.toLowerCase())
-  );
+  if ([...name].length >= MIN_CHARS || name.startsWith("_")) {
+    return true;
+  }
+  return allowed.has(name.toLowerCase());
 }

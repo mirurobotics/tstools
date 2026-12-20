@@ -7,13 +7,14 @@ type Identifier = Extract<Callee, { type: "Identifier" }>;
 export const EQUALITY_MATCHERS = new Set(["toBe", "toEqual", "toStrictEqual"]);
 
 export function isExpect(node: Callee): boolean {
-  return (
-    isIdentifier(node, "expect") ||
-    (node.type === "MemberExpression" &&
-      !node.computed &&
-      isIdentifier(node.property, "soft") &&
-      isIdentifier(node.object, "expect"))
-  );
+  if (isIdentifier(node, "expect")) {
+    return true;
+  }
+  if (node.type !== "MemberExpression" || node.computed) {
+    return false;
+  }
+  const { object, property } = node;
+  return isIdentifier(property, "soft") && isIdentifier(object, "expect");
 }
 
 export function isAssert(node: Callee): node is Identifier {

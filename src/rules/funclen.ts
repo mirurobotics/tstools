@@ -12,6 +12,8 @@ type FunctionType =
   "ArrowFunctionExpression" | "FunctionDeclaration" | "FunctionExpression";
 type FunctionNode = Extract<Rule.Node, { type: FunctionType }>;
 type Body = Extract<FunctionNode["body"], { type: "BlockStatement" }>;
+type KeyedType = "MethodDefinition" | "Property" | "PropertyDefinition";
+type KeyedNode = Extract<Rule.Node, { type: KeyedType }>;
 
 export const funclen: Rule.RuleModule = {
   meta: {
@@ -50,10 +52,10 @@ function isNested(
   node: Rule.Node,
   outer: Rule.Node | undefined,
 ): boolean {
-  return (
-    outer !== undefined &&
-    sourceCode.getRange(node)[1] <= sourceCode.getRange(outer)[1]
-  );
+  if (outer === undefined) {
+    return false;
+  }
+  return sourceCode.getRange(node)[1] <= sourceCode.getRange(outer)[1];
 }
 
 function skippedLines(
@@ -154,16 +156,20 @@ function functionName(node: FunctionNode): string | undefined {
   if (parent.type === "VariableDeclarator") {
     return "name" in parent.id ? parent.id.name : undefined;
   }
-  if (
-    parent.type !== "MethodDefinition" &&
-    parent.type !== "Property" &&
-    parent.type !== "PropertyDefinition"
-  ) {
+  switch (parent.type) {
+    case "MethodDefinition":
+    case "Property":
+    case "PropertyDefinition":
+      return keyName(parent);
+    default:
+      return undefined;
+  }
+}
+
+function keyName(node: KeyedNode): string | undefined {
+  if (node.computed || !("name" in node.key)) {
     return undefined;
   }
-  if (parent.computed || !("name" in parent.key)) {
-    return undefined;
-  }
-  const prefix = parent.key.type === "PrivateIdentifier" ? "#" : "";
-  return `${prefix}${parent.key.name}`;
+  const prefix = node.key.type === "PrivateIdentifier" ? "#" : "";
+  return `${prefix}${node.key.name}`;
 }
