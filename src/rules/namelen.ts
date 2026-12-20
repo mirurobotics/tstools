@@ -141,10 +141,10 @@ function definitionLimit(
   if (ITEM_DEFINITIONS.has(definition.type)) {
     return MAX_CHARS;
   }
-  if (
-    !BINDING_DEFINITIONS.has(definition.type) ||
-    isShorthandField(sourceCode, definition.name)
-  ) {
+  if (!BINDING_DEFINITIONS.has(definition.type)) {
+    return undefined;
+  }
+  if (isShorthandField(sourceCode, definition.name)) {
     return undefined;
   }
   const isModuleVariable =

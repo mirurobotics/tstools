@@ -66,10 +66,11 @@ export const mutableglobal: Rule.RuleModule = {
     };
     return {
       VariableDeclaration: (node: Declaration): void => {
-        if (
-          isAmbient(context.sourceCode, node) ||
-          !isModuleScope(context.sourceCode.getScope(node))
-        ) {
+        const { sourceCode } = context;
+        if (isAmbient(sourceCode, node)) {
+          return;
+        }
+        if (!isModuleScope(sourceCode.getScope(node))) {
           return;
         }
         if (node.kind === "let") {
@@ -101,10 +102,10 @@ function checkLet(context: Rule.RuleContext, node: Declaration): void {
 
 function checkConst(context: Rule.RuleContext, node: Declaration): void {
   for (const { id, init } of node.declarations) {
-    if (
-      id.type === "Identifier" &&
-      isMutableCollection(context.sourceCode, id, init)
-    ) {
+    if (id.type !== "Identifier") {
+      continue;
+    }
+    if (isMutableCollection(context.sourceCode, id, init)) {
       context.report({
         node: id,
         messageId: "emptyCollection",
@@ -115,16 +116,14 @@ function checkConst(context: Rule.RuleContext, node: Declaration): void {
 }
 
 function checkStatic(context: Rule.RuleContext, node: Field): void {
-  if (
-    isReadonly(node) &&
-    !isMutableCollection(context.sourceCode, node, node.value)
-  ) {
+  const { sourceCode } = context;
+  if (isReadonly(node) && !isMutableCollection(sourceCode, node, node.value)) {
     return;
   }
   context.report({
     node: node.key,
     messageId: isReadonly(node) ? "emptyCollection" : "mutableStatic",
-    data: { name: context.sourceCode.getText(node.key) },
+    data: { name: sourceCode.getText(node.key) },
   });
 }
 
@@ -137,27 +136,26 @@ function isMutableCollection(
   target: Annotated,
   value: Value,
 ): boolean {
-  return (
-    isEmptyCollection(sourceCode, value) &&
-    !isReadonlyType(target.typeAnnotation?.typeAnnotation)
-  );
+  if (!isEmptyCollection(sourceCode, value)) {
+    return false;
+  }
+  return !isReadonlyType(target.typeAnnotation?.typeAnnotation);
 }
 
 function isEmptyCollection(sourceCode: SourceCode, value: Value): boolean {
   if (isWrapper(value)) {
-    return (
-      !isReadonlyAssertion(value) &&
-      isEmptyCollection(sourceCode, value.expression)
-    );
+    if (isReadonlyAssertion(value)) {
+      return false;
+    }
+    return isEmptyCollection(sourceCode, value.expression);
   }
   if (value?.type === "ArrayExpression") {
     return value.elements.length === 0;
   }
-  if (
-    (value?.type !== "NewExpression" && value?.type !== "CallExpression") ||
-    value.arguments.length > 0 ||
-    value.callee.type !== "Identifier"
-  ) {
+  if (value?.type !== "NewExpression" && value?.type !== "CallExpression") {
+    return false;
+  }
+  if (value.arguments.length > 0 || value.callee.type !== "Identifier") {
     return false;
   }
   const names =
@@ -178,8 +176,8 @@ function isReadonlyType(type: TypeNode | undefined): boolean {
     const inner = type.typeArguments?.params[0];
     return ARRAY_TYPES.has(inner?.type ?? "") || isReadonlyType(inner);
   }
-  return (
-    type?.operator === "readonly" ||
-    READONLY_TYPES.has(type?.typeName?.name ?? "")
-  );
+  if (type?.operator === "readonly") {
+    return true;
+  }
+  return READONLY_TYPES.has(type?.typeName?.name ?? "");
 }
