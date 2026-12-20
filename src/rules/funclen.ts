@@ -156,16 +156,20 @@ function functionName(node: FunctionNode): string | undefined {
   if (parent.type === "VariableDeclarator") {
     return "name" in parent.id ? parent.id.name : undefined;
   }
-  if (parent.type === "MethodDefinition" || parent.type === "Property") {
-    return keyName(parent);
+  switch (parent.type) {
+    case "MethodDefinition":
+    case "Property":
+    case "PropertyDefinition":
+      return keyName(parent);
+    default:
+      return undefined;
   }
-  return parent.type === "PropertyDefinition" ? keyName(parent) : undefined;
 }
 
-function keyName(parent: KeyedNode): string | undefined {
-  if (parent.computed || !("name" in parent.key)) {
+function keyName(node: KeyedNode): string | undefined {
+  if (node.computed || !("name" in node.key)) {
     return undefined;
   }
-  const prefix = parent.key.type === "PrivateIdentifier" ? "#" : "";
-  return `${prefix}${parent.key.name}`;
+  const prefix = node.key.type === "PrivateIdentifier" ? "#" : "";
+  return `${prefix}${node.key.name}`;
 }

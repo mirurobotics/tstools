@@ -3,6 +3,7 @@ import type { AST, Rule, SourceCode } from "eslint";
 type OperationType = "BinaryExpression" | "LogicalExpression";
 type Operation = Extract<Rule.Node, { type: OperationType }>;
 type Operand = Operation["left"];
+type Block = Extract<Rule.Node, { type: "BlockStatement" }>;
 
 interface Chain {
   operator: string;
@@ -20,26 +21,27 @@ export const exprwrap: Rule.RuleModule = {
     },
   },
   create(context) {
-    const check = (node: Operation): void => {
-      if (isChained(node)) {
-        return;
-      }
-      const { sourceCode } = context;
-      const chain = operationChain(node);
-      if (isAllowed(sourceCode, chain)) {
-        return;
-      }
-      for (const operation of chain.operations) {
-        const operator = wrappedOperator(sourceCode, operation);
-        if (operator !== undefined) {
-          context.report({
-            loc: sourceCode.getLoc(operator),
-            messageId: "wrapped",
-          });
-        }
+    const chains: Chain[] = [];
+    const bodies: Block[] = [];
+    const collect = (node: Operation): void => {
+      if (!isChained(node)) {
+        chains.push(operationChain(node));
       }
     };
-    return { BinaryExpression: check, LogicalExpression: check };
+    return {
+      BinaryExpression: collect,
+      LogicalExpression: collect,
+      ":function > BlockStatement": (node: Block): void => {
+        if (node.body.length > 0) {
+          bodies.push(node);
+        }
+      },
+      "Program:exit": (): void => {
+        for (const chain of chains) {
+          checkChain(context, chain, bodies);
+        }
+      },
+    };
   },
 };
 
@@ -67,15 +69,41 @@ function operationChain(root: Operation): Chain {
   return chain;
 }
 
+function checkChain(
+  context: Rule.RuleContext,
+  chain: Chain,
+  bodies: Block[],
+): void {
+  const { sourceCode } = context;
+  if (isAllowed(sourceCode, chain, bodies)) {
+    return;
+  }
+  for (const operation of chain.operations) {
+    const operator = wrappedOperator(sourceCode, operation);
+    if (operator !== undefined) {
+      context.report({
+        loc: sourceCode.getLoc(operator),
+        messageId: "wrapped",
+      });
+    }
+  }
+}
+
 function isOperation(node: Rule.Node | Operand): node is Operation {
   return node.type === "BinaryExpression" || node.type === "LogicalExpression";
 }
 
-function isAllowed(sourceCode: SourceCode, chain: Chain): boolean {
+function isAllowed(
+  sourceCode: SourceCode,
+  chain: Chain,
+  bodies: Block[],
+): boolean {
   if (isConcatenation(chain)) {
     return true;
   }
-  return hasMultilineOperand(sourceCode, chain);
+  return chain.operands.some((operand) =>
+    bodies.some((body) => isWithin(sourceCode, body, operand)),
+  );
 }
 
 function isConcatenation(chain: Chain): boolean {
@@ -89,11 +117,14 @@ function isString(node: Operand): boolean {
   return node.type === "Literal" && typeof node.value === "string";
 }
 
-function hasMultilineOperand(sourceCode: SourceCode, chain: Chain): boolean {
-  return chain.operands.some((operand) => {
-    const { start, end } = sourceCode.getLoc(operand);
-    return start.line !== end.line;
-  });
+function isWithin(
+  sourceCode: SourceCode,
+  inner: Block,
+  outer: Operand,
+): boolean {
+  const [innerStart, innerEnd] = sourceCode.getRange(inner);
+  const [outerStart, outerEnd] = sourceCode.getRange(outer);
+  return outerStart <= innerStart && innerEnd <= outerEnd;
 }
 
 function wrappedOperator(

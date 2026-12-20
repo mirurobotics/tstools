@@ -66,7 +66,11 @@ export const mutableglobal: Rule.RuleModule = {
     };
     return {
       VariableDeclaration: (node: Declaration): void => {
-        if (!isModuleLevel(context.sourceCode, node)) {
+        const { sourceCode } = context;
+        if (isAmbient(sourceCode, node)) {
+          return;
+        }
+        if (!isModuleScope(sourceCode.getScope(node))) {
           return;
         }
         if (node.kind === "let") {
@@ -80,13 +84,6 @@ export const mutableglobal: Rule.RuleModule = {
     };
   },
 };
-
-function isModuleLevel(sourceCode: SourceCode, node: Declaration): boolean {
-  if (isAmbient(sourceCode, node)) {
-    return false;
-  }
-  return isModuleScope(sourceCode.getScope(node));
-}
 
 function checkLet(context: Rule.RuleContext, node: Declaration): void {
   const names = context.sourceCode

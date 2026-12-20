@@ -57,13 +57,11 @@ function isAllowed(
   first: Comment,
   last: Comment,
 ): boolean {
-  if (isHeader(sourceCode, first) || isInBody(sourceCode, first)) {
+  const exemptions = [isHeader, isInBody, isTrailing];
+  if (exemptions.some((isExempt) => isExempt(sourceCode, first))) {
     return true;
   }
-  if (isTrailing(sourceCode, first) || isAbove(sourceCode, last)) {
-    return true;
-  }
-  return isAloneInBraces(sourceCode, first, last);
+  return isAbove(sourceCode, last) || isAloneInBraces(sourceCode, first, last);
 }
 
 function isHeader(sourceCode: SourceCode, comment: Comment): boolean {

@@ -219,6 +219,12 @@ function isBoundary(chars: string[], index: number): boolean {
   if (DIGIT.test(previous) !== DIGIT.test(current)) {
     return true;
   }
+  return isAcronymEnd(chars, index);
+}
+
+function isAcronymEnd(chars: string[], index: number): boolean {
+  const previous = chars[index - 1] ?? "";
+  const current = chars[index] ?? "";
   if (!UPPER.test(previous) || !UPPER.test(current)) {
     return false;
   }

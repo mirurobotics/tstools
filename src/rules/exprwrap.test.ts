@@ -86,6 +86,19 @@ ruleTester.run("exprwrap", exprwrap, {
       errors: [wrapped(3, 7), wrapped(4, 7)],
     },
     {
+      code: source(
+        "if (",
+        "  isReady(first) &&",
+        "  check(",
+        "    one,",
+        "    two,",
+        "  )",
+        ") {",
+        "}",
+      ),
+      errors: [wrapped(2, 18)],
+    },
+    {
       code: source("const skip = a", "  || b;"),
       errors: [wrapped(2, 3)],
     },
