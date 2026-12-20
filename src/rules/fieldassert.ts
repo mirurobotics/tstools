@@ -10,11 +10,6 @@ interface TypeWrapper {
 
 const MAX_FIELD_ASSERTS = 3;
 const EQUALITY_MATCHERS = new Set(["toBe", "toEqual", "toStrictEqual"]);
-const SCOPE_TYPES = new Set([
-  "ArrowFunctionExpression",
-  "FunctionDeclaration",
-  "FunctionExpression",
-]);
 
 export const fieldassert: Rule.RuleModule = {
   meta: {
@@ -29,23 +24,25 @@ export const fieldassert: Rule.RuleModule = {
     },
   },
   create(context) {
-    const scopes = new Map<Rule.Node, Map<string, Call[]>>();
+    const scopes: Map<string, Call[]>[] = [];
+    const enter = (): void => {
+      scopes.push(new Map());
+    };
+    const exit = (): void => {
+      reportReceivers(context, scopes.pop() ?? new Map<string, Call[]>());
+    };
     return {
+      Program: enter,
+      ":function": enter,
       CallExpression: (node: Call): void => {
         const receiver = assertedReceiver(node);
-        if (receiver === undefined) {
-          return;
-        }
-        const scope = enclosingScope(node.parent);
-        const receivers = scopes.get(scope) ?? new Map<string, Call[]>();
-        receivers.set(receiver, [...(receivers.get(receiver) ?? []), node]);
-        scopes.set(scope, receivers);
-      },
-      "Program:exit": (): void => {
-        for (const receivers of scopes.values()) {
-          reportReceivers(context, receivers);
+        const receivers = scopes.at(-1);
+        if (receiver !== undefined && receivers !== undefined) {
+          receivers.set(receiver, [...(receivers.get(receiver) ?? []), node]);
         }
       },
+      ":function:exit": exit,
+      "Program:exit": exit,
     };
   },
 };
@@ -61,7 +58,8 @@ function assertedReceiver(node: Call): string | undefined {
   ) {
     return undefined;
   }
-  const { callee: subject, arguments: [value] } = callee.object;
+  const subject = callee.object.callee;
+  const [value] = callee.object.arguments;
   const isExpect = subject.type === "Identifier" && subject.name === "expect";
   return isExpect && value !== undefined
     ? rootReceiver(value, false)
@@ -91,13 +89,6 @@ function rootReceiver(node: Operand, hasField: boolean): string | undefined {
     default:
       return undefined;
   }
-}
-
-function enclosingScope(node: Rule.Node): Rule.Node {
-  const { parent } = node;
-  return parent === null || SCOPE_TYPES.has(node.type)
-    ? node
-    : enclosingScope(parent);
 }
 
 function reportReceivers(
