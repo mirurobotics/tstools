@@ -39,8 +39,11 @@ export const namelen: Rule.RuleModule = {
       return {};
     }
     const checkMember = (node: Rule.Node): void => {
+      if (isOverride(node) || isAmbient(context.sourceCode, node)) {
+        return;
+      }
       const name = memberName(node);
-      if (name !== undefined && !isAmbient(context.sourceCode, node)) {
+      if (name !== undefined) {
         checkName(context, name, MAX_CHARS);
       }
     };
@@ -60,18 +63,18 @@ export const namelen: Rule.RuleModule = {
   },
 };
 
+function isOverride(node: Rule.Node): boolean {
+  return "override" in node && node.override === true;
+}
+
 function memberName(node: Rule.Node): Name | undefined {
-  if (!("key" in node) || node.computed || isOverride(node)) {
+  if (!("key" in node) || node.computed) {
     return undefined;
   }
   const { key } = node;
   return key.type === "Identifier" || key.type === "PrivateIdentifier"
     ? key
     : undefined;
-}
-
-function isOverride(node: Rule.Node): boolean {
-  return "override" in node && node.override === true;
 }
 
 function checkName(context: Rule.RuleContext, node: Name, limit: number): void {
