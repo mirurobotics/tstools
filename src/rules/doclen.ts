@@ -6,7 +6,7 @@ import { isInBody } from "./funccomment.js";
 const MAX_LINES = 1;
 const MAX_FILE_LINES = 20;
 const FILE_TAG =
-  /^[ \t*]*@(?:packageDocumentation|module|file|(?:file)?overview)\b/imu;
+  /^[ \t*]*@(?:packageDocumentation|module|file|file[oO]verview|overview)\b/mu;
 const LINE_BREAK = /\r\n|[\n\r\u2028\u2029]/u;
 const BLANK = /^[\s*]*$/u;
 
