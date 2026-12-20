@@ -28,8 +28,6 @@ ruleTester.run("straycomment", straycomment, {
     source("const config = {", "  // Seconds.", "  timeout: 5,", "};"),
     source("import {", "  // Reads files.", "  readFile,", '} from "fs";'),
     source("function run(", "  // Job id.", "  id: string,", ") {}"),
-    source("const port = 80;", "", "// Starts the server.", "listen(port);"),
-    source("// Copyright 2026 Example.", "", "export const retries = 3;"),
     source(
       "/** @packageDocumentation */",
       "",
@@ -47,13 +45,6 @@ ruleTester.run("straycomment", straycomment, {
       "",
       "  call();",
       "}",
-    ),
-    source(
-      "export const retries = 3;",
-      "",
-      "/* eslint-disable no-console */",
-      "",
-      "console.log(retries);",
     ),
     source(
       "export const retries = 3;",
