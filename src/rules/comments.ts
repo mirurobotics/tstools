@@ -107,9 +107,13 @@ export function isDirective(comment: Comment): boolean {
 
 export function isInBody(sourceCode: SourceCode, comment: Comment): boolean {
   const [start] = sourceCode.getRange(comment);
-  const node = sourceCode.getNodeByRangeIndex(start) as Rule.Node | null;
-  const body = enclosingBody(node);
+  const node = sourceCode.getNodeByRangeIndex(start);
+  const body = isRuleNode(node) ? enclosingBody(node) : null;
   return body !== null && !isDescribeCallback(body.parent);
+}
+
+export function isRuleNode(node: object | null): node is Rule.Node {
+  return node !== null && "parent" in node;
 }
 
 export function isInFunctionBody(node: Rule.Node): boolean {

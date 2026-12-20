@@ -10,11 +10,11 @@ import {
   type Comment,
   isDirective,
   isInFunctionBody,
+  isRuleNode,
   leadingRun,
 } from "./comments.js";
 import { isTypeAnnotation } from "./jsdoc.js";
 
-type Identifier = Extract<Rule.Node, { type: "Identifier" }>;
 type Member = Extract<Rule.Node, { type: "MemberExpression" }>;
 type Assignment = Extract<Rule.Node, { type: "AssignmentExpression" }>;
 
@@ -92,7 +92,7 @@ export const privdoc: Rule.RuleModule = {
 };
 
 function isOutsideApi(sourceCode: SourceCode, node: Rule.Node): boolean {
-  const path = [...(sourceCode.getAncestors(node) as Rule.Node[]), node];
+  const path = [...sourceCode.getAncestors(node).filter(isRuleNode), node];
   return (
     isDocumentable(node) &&
     !isInAmbientContext(sourceCode, node) &&
@@ -155,7 +155,7 @@ function isExported(
   }
   seen.add(variable);
   return variable.references.some(({ identifier }) =>
-    isExportedValue(sourceCode, identifier as Identifier, seen),
+    isRuleNode(identifier) && isExportedValue(sourceCode, identifier, seen),
   );
 }
 
@@ -170,7 +170,7 @@ function isExportedValue(
   }
   if (isValueAssignment(parent, node)) {
     return (
-      isExportsMember(sourceCode, parent.left as Rule.Node) ||
+      (isRuleNode(parent.left) && isExportsMember(sourceCode, parent.left)) ||
       isExportedValue(sourceCode, parent, seen)
     );
   }
@@ -214,7 +214,8 @@ function isExportsMember(sourceCode: SourceCode, target: Rule.Node): boolean {
   return (
     target.type === "MemberExpression" &&
     (isModuleExports(sourceCode, target) ||
-      isExportsTarget(sourceCode, target.object as Rule.Node))
+      (isRuleNode(target.object) &&
+        isExportsTarget(sourceCode, target.object)))
   );
 }
 
@@ -280,14 +281,14 @@ function isSeparator(token: AST.Token | Comment): boolean {
   return token.type === "Punctuator" && SEPARATORS.has(token.value);
 }
 
-function isComment(token: AST.Token | Comment): token is Comment {
-  return token.type === "Line" || token.type === "Block";
-}
-
 function isProse(comment: Comment): boolean {
   return (
     !isDirective(comment) &&
     !isTypeAnnotation(comment) &&
-    (comment.type as string) !== "Shebang"
+    isComment(comment)
   );
+}
+
+function isComment(token: AST.Token | Comment): token is Comment {
+  return token.type === "Line" || token.type === "Block";
 }
