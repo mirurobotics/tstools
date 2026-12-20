@@ -47,6 +47,12 @@ ruleTester.run("varname", varname, {
     { code: TEST_CASE, options: [{ allow: ["tc"] }] },
     source("const xa = 1;", "export const xb = 2;", "declare const xc: 1;"),
     source(
+      "namespace Ns { export const xa = 1; }",
+      'declare module "md" { const xb: 1; }',
+      "declare global { const xc: 1; }",
+      "export {};",
+    ),
+    source(
       'import ab from "ab";',
       "function fn<T>() {}",
       "class Pt { xa = 1; }",
@@ -137,6 +143,15 @@ ruleTester.run("varname", varname, {
         tooShort("xc", 3, 12),
         tooShort("xd", 4, 9),
       ],
+    },
+    {
+      code: source(
+        "namespace Ns {",
+        "  let xa = 1;",
+        "  function run() { const xb = 2; }",
+        "}",
+      ),
+      errors: [tooShort("xa", 2, 7), tooShort("xb", 3, 26)],
     },
     {
       code: source(
