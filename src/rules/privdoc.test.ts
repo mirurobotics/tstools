@@ -163,6 +163,11 @@ ruleTester.run("privdoc", privdoc, {
       "function run() {}",
       "export const job = run ?? fallback;",
     ),
+    source(
+      "/** Runs the job. */",
+      "function run() {}",
+      "export default (initialize(), run);",
+    ),
   ],
   invalid: [
     {

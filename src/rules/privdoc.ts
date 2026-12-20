@@ -180,6 +180,9 @@ function isWrapping(parent: Rule.Node, node: Rule.Node): boolean {
   if (parent.type === "ConditionalExpression") {
     return parent.test !== node;
   }
+  if (parent.type === "SequenceExpression") {
+    return parent.expressions.at(-1) === node;
+  }
   return isTypeWrapper(parent) || PASS_THROUGH_TYPES.has(parent.type);
 }
 
