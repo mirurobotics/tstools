@@ -15,6 +15,9 @@ updates:
     schedule:
       interval: weekly
     ignore:
+      # typescript-eslint supports TypeScript below 6.1, so `typescript` stays
+      # on 6.0 for the parser. `@typescript/native` (TypeScript 7) builds and
+      # type-checks, so keep the two packages separate.
       - dependency-name: typescript
         versions: [">=6.1.0"]
     groups:
