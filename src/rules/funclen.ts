@@ -1,5 +1,7 @@
 import type { Rule, SourceCode } from "eslint";
 
+import { isDescribeCallback } from "./describe.js";
+
 const MAX_LINES = 30;
 const TRAILING_PUNCTUATORS = new Set([")", "]", "}", ",", ";", "/", ">"]);
 const TYPE_ASSERTIONS = new Set(["TSAsExpression", "TSSatisfiesExpression"]);
@@ -10,7 +12,6 @@ type FunctionType =
   "ArrowFunctionExpression" | "FunctionDeclaration" | "FunctionExpression";
 type FunctionNode = Extract<Rule.Node, { type: FunctionType }>;
 type Body = Extract<FunctionNode["body"], { type: "BlockStatement" }>;
-type Callee = Extract<Rule.Node, { type: "CallExpression" }>["callee"];
 
 export const funclen: Rule.RuleModule = {
   meta: {
@@ -120,27 +121,6 @@ function checkFunction(
       messageId: "tooLong",
       data: { target: functionLabel(node), count, max: MAX_LINES },
     });
-  }
-}
-
-function isDescribeCallback(node: FunctionNode): boolean {
-  if (node.parent.type !== "CallExpression") {
-    return false;
-  }
-  const callee = rootCallee(node.parent.callee);
-  return callee.type === "Identifier" && callee.name === "describe";
-}
-
-function rootCallee(callee: Callee): Callee {
-  switch (callee.type) {
-    case "CallExpression":
-      return rootCallee(callee.callee);
-    case "MemberExpression":
-      return rootCallee(callee.object);
-    case "TaggedTemplateExpression":
-      return rootCallee(callee.tag);
-    default:
-      return callee;
   }
 }
 
