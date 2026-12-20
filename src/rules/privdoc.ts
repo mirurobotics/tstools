@@ -1,6 +1,10 @@
 import type { AST, Rule, Scope, SourceCode } from "eslint";
 
-import { isDeclarationFile, isInAmbientContext } from "./binding.js";
+import {
+  isDeclarationFile,
+  isInAmbientContext,
+  isTypeWrapper,
+} from "./binding.js";
 import {
   isDirective,
   isInFunctionBody,
@@ -46,14 +50,7 @@ const EXPORT_PARENTS = new Set([
   "ExportSpecifier",
   "TSExportAssignment",
 ]);
-const VALUE_WRAPPERS = new Set([
-  "ObjectExpression",
-  "Property",
-  "TSAsExpression",
-  "TSNonNullExpression",
-  "TSSatisfiesExpression",
-  "TSTypeAssertion",
-]);
+const OBJECT_WRAPPERS = new Set(["ObjectExpression", "Property"]);
 const SEPARATORS = new Set([",", ";"]);
 const TYPE_TAG = /^[\s*]*(?:@(?:import|satisfies|template|type|typedef)\b|$)/u;
 
@@ -157,7 +154,7 @@ function isExportedValue(
   if (parent === null) {
     return false;
   }
-  if (VALUE_WRAPPERS.has(parent.type)) {
+  if (isTypeWrapper(parent) || OBJECT_WRAPPERS.has(parent.type)) {
     return isExportedValue(sourceCode, parent, seen);
   }
   if (parent.type === "VariableDeclarator" && parent.init === node) {
