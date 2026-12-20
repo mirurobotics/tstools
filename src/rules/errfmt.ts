@@ -9,6 +9,8 @@ const TRAILING_PUNCTUATION = /[.!]\s*$/u;
 
 type CallType = "CallExpression" | "NewExpression";
 type CallNode = Extract<Rule.Node, { type: CallType }>;
+type ClassType = "ClassDeclaration" | "ClassExpression";
+type ClassNode = Extract<Rule.Node, { type: ClassType }>;
 type Callee = CallNode["callee"];
 type Argument = CallNode["arguments"][number];
 
@@ -27,7 +29,7 @@ export const errfmt: Rule.RuleModule = {
   create(context) {
     const checkCall = (node: CallNode): void => {
       const [message] = node.arguments;
-      if (message !== undefined && isErrorCallee(node.callee)) {
+      if (message !== undefined && isErrorCallee(constructedClass(node))) {
         checkMessage(context, message);
       }
     };
@@ -35,7 +37,27 @@ export const errfmt: Rule.RuleModule = {
   },
 };
 
-function isErrorCallee(callee: Callee): boolean {
+function constructedClass(node: CallNode): Callee | null {
+  if (node.callee.type !== "Super") {
+    return node.callee;
+  }
+  return enclosingClass(node.parent)?.superClass ?? null;
+}
+
+function enclosingClass(node: Rule.Node | null): ClassNode | null {
+  if (node === null) {
+    return null;
+  }
+  if (node.type === "ClassDeclaration" || node.type === "ClassExpression") {
+    return node;
+  }
+  return enclosingClass(node.parent);
+}
+
+function isErrorCallee(callee: Callee | null): boolean {
+  if (callee === null) {
+    return false;
+  }
   switch (callee.type) {
     case "Identifier":
       return isErrorClassName(callee.name);
