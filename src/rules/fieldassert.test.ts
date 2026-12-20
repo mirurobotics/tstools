@@ -103,7 +103,7 @@ ruleTester.run("fieldassert", fieldassert, {
         "assert.equal(req.a, 1);",
         "assert.strictEqual(req.b, 1);",
         "assert.deepStrictEqual(req.c, {});",
-        "assert.equal(req.d, 1);",
+        "assert.deepEqual(req.d, {});",
       ),
       errors: [tooMany("req", 4, 1)],
     },

@@ -20,7 +20,12 @@ interface Tally {
 
 const MAX_FIELD_ASSERTS = 3;
 const EQUALITY_MATCHERS = new Set(["toBe", "toEqual", "toStrictEqual"]);
-const EQUALITY_ASSERTS = new Set(["equal", "strictEqual", "deepStrictEqual"]);
+const EQUALITY_ASSERTS = new Set([
+  "deepEqual",
+  "deepStrictEqual",
+  "equal",
+  "strictEqual",
+]);
 
 export const fieldassert: Rule.RuleModule = {
   meta: {
