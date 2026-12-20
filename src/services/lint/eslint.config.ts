@@ -22,7 +22,7 @@ export default defineConfig(
     },
   },
   {
-    files: ["bin/**", "scripts/**", "**/main.*", "**/cli.*"],
+    files: ["**/bin/**", "**/scripts/**", "**/main.*", "**/cli.*"],
     rules: { "no-console": "off" },
   },
 );
