@@ -1,11 +1,19 @@
-import type { Rule } from "eslint";
+import type { Rule, SourceCode } from "eslint";
 
 import type { TypeWrapper } from "./binding.js";
-import { identifierKeyName, isTypeWrapper, propertyKey } from "./binding.js";
-import { isAssert, isExpect } from "./expect.js";
+import {
+  identifierKeyName,
+  importSource,
+  isBuiltin,
+  isTypeWrapper,
+  propertyKey,
+} from "./binding.js";
+import { isErrorClass } from "./errorclass.js";
+import { EQUALITY_MATCHERS, isAssert, isExpect } from "./expect.js";
 
 type Call = Extract<Rule.Node, { type: "CallExpression" }>;
 type Callee = Call["callee"];
+type Identifier = Extract<Callee, { type: "Identifier" }>;
 type Argument = Call["arguments"][number];
 type Member = Extract<Callee, { type: "MemberExpression" }>;
 type Key = Member["property"];
@@ -20,6 +28,13 @@ const SNAPSHOT_MATCHERS = new Set([
   "toThrowErrorMatchingSnapshot",
 ]);
 const THROW_ASSERTS = new Set(["rejects", "throws"]);
+const CHAI_THROW_ASSERTS = new Set([
+  "Throw",
+  "doesNotThrow",
+  "throw",
+  "throws",
+]);
+const CHAI_MODULES = new Set(["chai", "vitest"]);
 const ASSERT_OPERANDS = new Map([
   ["deepEqual", 2],
   ["deepStrictEqual", 2],
@@ -47,7 +62,7 @@ export const errmsgassert: Rule.RuleModule = {
   create(context) {
     return {
       CallExpression: (node: Call): void => {
-        for (const text of messageTexts(node)) {
+        for (const text of messageTexts(node, context.sourceCode)) {
           context.report({ node: text, messageId: "messageText" });
         }
       },
@@ -55,9 +70,9 @@ export const errmsgassert: Rule.RuleModule = {
   },
 };
 
-function messageTexts(node: Call): (Argument | Call)[] {
+function messageTexts(node: Call, sourceCode: SourceCode): (Argument | Call)[] {
   const { callee } = node;
-  if (isExpect(callee)) {
+  if (isExpect(callee) || isAssert(callee)) {
     return node.arguments.slice(0, 1).filter(isMessageRead);
   }
   if (callee.type !== "MemberExpression") {
@@ -70,7 +85,15 @@ function messageTexts(node: Call): (Argument | Call)[] {
   if (isExpectChain(callee.object)) {
     return matcherTexts(node, method);
   }
-  return isAssert(callee.object) ? assertTexts(node, method) : [];
+  if (!isAssert(callee.object)) {
+    return [];
+  }
+  if (!CHAI_THROW_ASSERTS.has(method)) {
+    return assertTexts(node, method);
+  }
+  return isChaiAssert(sourceCode, callee.object)
+    ? chaiThrowTexts(node)
+    : assertTexts(node, method);
 }
 
 function isExpectChain(node: Callee): boolean {
@@ -94,6 +117,9 @@ function matcherTexts(node: Call, method: string): (Argument | Call)[] {
   if (method === "toMatchObject") {
     return hasMessageKey(expected) ? [expected] : [];
   }
+  if (EQUALITY_MATCHERS.has(method)) {
+    return isMessageRead(expected) || isErrorValue(expected) ? [expected] : [];
+  }
   return THROW_MATCHERS.has(method) && isTextMatcher(expected)
     ? [expected]
     : [];
@@ -104,6 +130,13 @@ function isMessageProperty(node: Call): boolean {
   return name !== undefined && value !== undefined && isMessageString(name);
 }
 
+function isChaiAssert(sourceCode: SourceCode, assert: Identifier): boolean {
+  if (isBuiltin(sourceCode, assert)) {
+    return true;
+  }
+  return CHAI_MODULES.has(importSource(sourceCode, assert) ?? "");
+}
+
 function assertTexts(node: Call, method: string): Argument[] {
   if (THROW_ASSERTS.has(method)) {
     return node.arguments.slice(1, 2).filter(isMessageMatcher);
@@ -112,40 +145,76 @@ function assertTexts(node: Call, method: string): Argument[] {
   return node.arguments.slice(0, operands).filter(isMessageRead);
 }
 
+function chaiThrowTexts(node: Call): Argument[] {
+  const [, expected, text] = node.arguments;
+  if (expected !== undefined && isTextMatcher(expected)) {
+    return [expected];
+  }
+  return text !== undefined && isText(text) ? [text] : [];
+}
+
 function isMessageRead(node: Operand): boolean {
+  if (node.type === "MemberExpression") {
+    return isMessageKey(node) || isMessageRead(node.object);
+  }
+  return subexpressions(node).some(isMessageRead);
+}
+
+function subexpressions(node: Operand): Operand[] {
   if (isTypeWrapper(node)) {
-    return isMessageRead(node.expression);
+    return [node.expression];
   }
   switch (node.type) {
     case "ChainExpression":
-      return isMessageRead(node.expression);
+      return [node.expression];
+    case "AwaitExpression":
+      return [node.argument];
+    case "UnaryExpression":
+      return node.operator === "typeof" ? [] : [node.argument];
     case "BinaryExpression":
     case "LogicalExpression":
-      return isMessageRead(node.left) || isMessageRead(node.right);
+      return [node.left, node.right];
+    case "ConditionalExpression":
+      return [node.test, node.consequent, node.alternate];
+    case "TemplateLiteral":
+      return node.expressions;
     case "CallExpression":
-      return isMessageRead(node.callee);
-    case "MemberExpression":
-      return isMessageKey(node) || isMessageRead(node.object);
+      return [node.callee, ...node.arguments];
     default:
-      return false;
+      return [];
   }
 }
 
 function isTextMatcher(node: Argument): boolean {
+  return isText(node) || isMessageMatcher(node);
+}
+
+function isText(node: Argument): boolean {
   if (node.type === "Literal" && typeof node.value === "string") {
     return true;
   }
-  return node.type === "TemplateLiteral" || isMessageMatcher(node);
+  return node.type === "TemplateLiteral" || isRegExp(node);
 }
 
 function isMessageMatcher(node: Argument): boolean {
+  return isRegExp(node) || isErrorValue(node);
+}
+
+function isRegExp(node: Argument): boolean {
   if (node.type === "Literal") {
     return "regex" in node;
   }
-  if (node.type === "NewExpression") {
-    return node.arguments.length > 0;
+  if (node.type !== "NewExpression" && node.type !== "CallExpression") {
+    return false;
   }
-  return hasMessageKey(node);
+  return node.callee.type === "Identifier" && node.callee.name === "RegExp";
+}
+
+function isErrorValue(node: Argument): boolean {
+  if (node.type !== "NewExpression") {
+    return hasMessageKey(node);
+  }
+  return node.arguments.length > 0 && isErrorClass(node.callee);
 }
 
 function hasMessageKey(node: Argument): boolean {

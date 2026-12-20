@@ -69,6 +69,19 @@ export function isImportedOrGlobal(
   );
 }
 
+export function importSource(
+  sourceCode: SourceCode,
+  name: Identifier,
+): string | undefined {
+  const binding = definitions(sourceCode, name).find(
+    (definition) => definition.type === "ImportBinding",
+  );
+  const parent = binding?.parent;
+  return parent?.type === "ImportDeclaration"
+    ? String(parent.source.value)
+    : undefined;
+}
+
 export function isShorthandField(
   sourceCode: SourceCode,
   identifier: Identifier,
@@ -77,15 +90,15 @@ export function isShorthandField(
   return field?.type === "Property" && field.shorthand;
 }
 
-export function isParameterProperty(
+export function parameterProperty(
   sourceCode: SourceCode,
   identifier: Identifier,
-): boolean {
+): { type: string } | undefined {
   const parent: { type: string } | undefined = bindingParent(
     sourceCode,
     identifier,
   );
-  return parent?.type === "TSParameterProperty";
+  return parent?.type === "TSParameterProperty" ? parent : undefined;
 }
 
 function bindingParent(
