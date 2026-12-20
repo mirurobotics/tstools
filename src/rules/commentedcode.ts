@@ -70,6 +70,12 @@ function isCodeStatement(parsed: SourceCode, statement: Statement): boolean {
   if (statement.type === "LabeledStatement") {
     return isCodeStatement(parsed, statement.body);
   }
+  if (statement.type === "BlockStatement") {
+    return (
+      statement.body.length > 0 &&
+      statement.body.every((inner) => isCodeStatement(parsed, inner))
+    );
+  }
   if (
     statement.type === "EmptyStatement" ||
     (statement.type === "ExpressionStatement" &&

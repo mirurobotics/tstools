@@ -36,6 +36,9 @@ ruleTester.run("commentedcode", commentedcode, {
     "/* */",
     "// Allow `a`; declarations",
     source("// Note:", "// retries"),
+    "// Returns: { id, name }",
+    "// Example: { retries: 3 }",
+    "// {}",
     'const note = "start();";',
     { code: "// const el = <Widget />;", filename: "widget.ts" },
   ],
@@ -58,6 +61,10 @@ ruleTester.run("commentedcode", commentedcode, {
     },
     {
       code: "//// legacy();",
+      errors: [code(1)],
+    },
+    {
+      code: "// { legacy(); }",
       errors: [code(1)],
     },
     {
