@@ -4,9 +4,8 @@ import {
   isAmbient,
   isDeclarationFile,
   isModuleScope,
-  isOverrideParameterProperty,
-  isParameterProperty,
   isShorthandField,
+  parameterProperty,
 } from "./binding.js";
 
 const MAX_CHARS = 30;
@@ -72,7 +71,7 @@ export const namelen: Rule.RuleModule = {
   },
 };
 
-function isOverride(node: Rule.Node): boolean {
+function isOverride(node: { type: string }): boolean {
   return "override" in node && node.override === true;
 }
 
@@ -132,9 +131,10 @@ function definitionLimit(
   scope: Scope.Scope,
   definition: Scope.Definition,
 ): number | undefined {
+  const property = parameterProperty(sourceCode, definition.name);
   if (
     isAmbient(sourceCode, definition.name) ||
-    isOverrideParameterProperty(sourceCode, definition.name)
+    (property !== undefined && isOverride(property))
   ) {
     return undefined;
   }
@@ -149,7 +149,7 @@ function definitionLimit(
   }
   const isModuleVariable =
     definition.type === "Variable" && isModuleScope(scope);
-  return isModuleVariable || isParameterProperty(sourceCode, definition.name)
+  return isModuleVariable || property !== undefined
     ? MAX_CHARS
     : MAX_LOCAL_CHARS;
 }

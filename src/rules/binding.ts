@@ -28,30 +28,15 @@ export function isShorthandField(
   return field?.type === "Property" && field.shorthand;
 }
 
-export function isParameterProperty(
+export function parameterProperty(
   sourceCode: SourceCode,
   identifier: Identifier,
-): boolean {
+): { type: string } | undefined {
   const parent: { type: string } | undefined = bindingParent(
     sourceCode,
     identifier,
   );
-  return parent?.type === "TSParameterProperty";
-}
-
-export function isOverrideParameterProperty(
-  sourceCode: SourceCode,
-  identifier: Identifier,
-): boolean {
-  const parent: { type: string } | undefined = bindingParent(
-    sourceCode,
-    identifier,
-  );
-  return (
-    parent?.type === "TSParameterProperty" &&
-    "override" in parent &&
-    parent.override === true
-  );
+  return parent?.type === "TSParameterProperty" ? parent : undefined;
 }
 
 function bindingParent(
