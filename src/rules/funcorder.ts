@@ -8,7 +8,6 @@ import type {
   Method,
 } from "./callgraph.js";
 import { misplaced } from "./callgraph.js";
-import { outermostAssertion } from "./funclen.js";
 
 type MemberNode = Extract<Rule.Node, { type: "MemberExpression" }>;
 
@@ -78,7 +77,7 @@ export const funcorder: Rule.RuleModule = {
 };
 
 function toDefinition(node: FunctionNode): Definition | undefined {
-  const { parent } = outermostAssertion(node);
+  const { parent } = unwrapType(node);
   if (
     parent?.type === "MethodDefinition" ||
     parent?.type === "PropertyDefinition"
@@ -236,7 +235,7 @@ function receiverOf(node: Rule.Node | null): Rule.Node | null {
 
 function isReceiver(node: Rule.Node): boolean {
   if (node.type === "ArrowFunctionExpression") {
-    return outermostAssertion(node).parent?.type === "PropertyDefinition";
+    return unwrapType(node).parent?.type === "PropertyDefinition";
   }
   return RECEIVERS.has(node.type);
 }
@@ -275,7 +274,7 @@ function memberName(node: ClassMember | MemberNode): string | undefined {
 }
 
 function isWritten(member: MemberNode): boolean {
-  const target = writeTarget(member);
+  const target = unwrapType(member);
   const { parent } = target;
   if (parent?.type === "UnaryExpression") {
     return parent.operator === "delete";
@@ -292,10 +291,10 @@ function isWritten(member: MemberNode): boolean {
   return parent !== null && WRITE_PARENTS.has(parent.type);
 }
 
-function writeTarget(node: Rule.Node): Rule.Node {
+function unwrapType(node: Rule.Node): Rule.Node {
   const { parent } = node;
   return parent !== null && TYPE_WRAPPERS.has(parent.type)
-    ? writeTarget(parent)
+    ? unwrapType(parent)
     : node;
 }
 
