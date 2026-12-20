@@ -36,9 +36,10 @@ export const varname: Rule.RuleModule = {
     },
   },
   create(context) {
-    const allowed = new Set<string>([
+    const allow: string[] = context.options[0]?.allow ?? [];
+    const allowed = new Set([
       ...ALLOWED_NAMES,
-      ...(context.options[0]?.allow ?? []),
+      ...allow.map((name) => name.toLowerCase()),
     ]);
     return {
       Program: (): void => {

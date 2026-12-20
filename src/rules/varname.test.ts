@@ -45,6 +45,7 @@ const NON_TEST_FILES = [
 ruleTester.run("varname", varname, {
   valid: [
     { code: TEST_CASE, options: [{ allow: ["tc"] }] },
+    { code: TEST_CASE, options: [{ allow: ["TC"] }] },
     source("const xa = 1;", "export const xb = 2;", "declare const xc: 1;"),
     source(
       "namespace Ns { export const xa = 1; }",
