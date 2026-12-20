@@ -3,15 +3,35 @@ import type { Rule } from "eslint";
 import { isAmbient, isDeclarationFile, isModuleScope } from "./binding.js";
 
 const COLLECTIONS = new Set(["Array", "Map", "Set", "WeakMap", "WeakSet"]);
-const READONLY_TYPES = new Set(["ReadonlyArray", "ReadonlyMap", "ReadonlySet"]);
+const READONLY_TYPES = new Set([
+  "ReadonlyArray",
+  "ReadonlyMap",
+  "ReadonlySet",
+  "const",
+]);
+const ARRAY_TYPES = new Set(["TSArrayType", "TSTupleType"]);
+const ASSERTIONS = new Set(["TSAsExpression", "TSTypeAssertion"]);
+const WRAPPERS = new Set([
+  ...ASSERTIONS,
+  "TSNonNullExpression",
+  "TSSatisfiesExpression",
+]);
 
 type Declaration = Extract<Rule.Node, { type: "VariableDeclaration" }>;
 type Field = Extract<Rule.Node, { type: "PropertyDefinition" }>;
 type Value = Extract<Rule.Node, { type: "VariableDeclarator" }>["init"];
 
 interface TypeNode {
+  type: string;
   operator?: string;
   typeName?: { name?: string };
+  typeArguments?: { params: TypeNode[] };
+}
+
+interface Wrapper {
+  type: string;
+  expression: Value;
+  typeAnnotation?: TypeNode;
 }
 
 interface Annotated {
@@ -37,6 +57,11 @@ export const mutableglobal: Rule.RuleModule = {
     if (isDeclarationFile(context.filename)) {
       return {};
     }
+    const checkField = (node: Field): void => {
+      if (node.static && !isAmbient(context.sourceCode, node.parent)) {
+        checkStatic(context, node);
+      }
+    };
     return {
       VariableDeclaration: (node: Declaration): void => {
         if (
@@ -51,11 +76,8 @@ export const mutableglobal: Rule.RuleModule = {
           checkConst(context, node);
         }
       },
-      PropertyDefinition: (node: Field): void => {
-        if (node.static && !isAmbient(context.sourceCode, node)) {
-          checkStatic(context, node);
-        }
-      },
+      AccessorProperty: checkField,
+      PropertyDefinition: checkField,
     };
   },
 };
@@ -103,10 +125,16 @@ function isReadonly(node: Field): boolean {
 }
 
 function isMutableCollection(target: Annotated, value: Value): boolean {
-  return isEmptyCollection(value) && !isReadonlyType(target);
+  return (
+    isEmptyCollection(value) &&
+    !isReadonlyType(target.typeAnnotation?.typeAnnotation)
+  );
 }
 
 function isEmptyCollection(value: Value): boolean {
+  if (isWrapper(value)) {
+    return !isReadonlyAssertion(value) && isEmptyCollection(value.expression);
+  }
   if (value?.type === "ArrayExpression") {
     return value.elements.length === 0;
   }
@@ -118,8 +146,18 @@ function isEmptyCollection(value: Value): boolean {
   );
 }
 
-function isReadonlyType(target: Annotated): boolean {
-  const type = target.typeAnnotation?.typeAnnotation;
+function isWrapper(value: Value): value is Value & Wrapper {
+  return WRAPPERS.has(value?.type ?? "");
+}
+
+function isReadonlyAssertion(wrapper: Wrapper): boolean {
+  return ASSERTIONS.has(wrapper.type) && isReadonlyType(wrapper.typeAnnotation);
+}
+
+function isReadonlyType(type: TypeNode | undefined): boolean {
+  if (type?.typeName?.name === "Readonly") {
+    return ARRAY_TYPES.has(type.typeArguments?.params[0]?.type ?? "");
+  }
   return (
     type?.operator === "readonly" ||
     READONLY_TYPES.has(type?.typeName?.name ?? "")

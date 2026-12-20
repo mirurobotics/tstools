@@ -38,6 +38,11 @@ ruleTester.run("mutableglobal", mutableglobal, {
     "const ITEMS = ['a', 'b'];",
     "const SLOTS = new Array(3);",
     "const client = new api.Client();",
+    "const client = new Client();",
+    "const ITEMS: Readonly<string[]> = [];",
+    "const ITEMS = [] as const;",
+    "const ITEMS = [] as readonly string[];",
+    "const ITEMS = <readonly string[]>[];",
     "const LOOKUP: ReadonlyMap<string, number> = new Map();",
     "const ITEMS: readonly string[] = [];",
     "const ITEMS: ReadonlyArray<string> = [];",
@@ -86,6 +91,23 @@ ruleTester.run("mutableglobal", mutableglobal, {
       errors: [collectionError("lookup")],
     },
     {
+      code: "const lookup: Readonly<Map<string, number>> = new Map();",
+      errors: [collectionError("lookup")],
+    },
+    {
+      code: "const queue = [] as string[];",
+      errors: [collectionError("queue")],
+    },
+    { code: "const queue = <string[]>[];", errors: [collectionError("queue")] },
+    {
+      code: "const queue = [] satisfies readonly string[];",
+      errors: [collectionError("queue")],
+    },
+    {
+      code: "const cache = new Map() satisfies Map<string, number>;",
+      errors: [collectionError("cache")],
+    },
+    {
       code: "const first = [], second = 2;",
       errors: [{ ...collectionError("first"), line: 1, column: 7 }],
     },
@@ -100,6 +122,14 @@ ruleTester.run("mutableglobal", mutableglobal, {
     {
       code: "class Counter { static #count = 0; }",
       errors: [staticError("#count")],
+    },
+    {
+      code: "class Counter { static accessor count = 0; }",
+      errors: [staticError("count")],
+    },
+    {
+      code: "class Store { declare static count: number; }",
+      errors: [staticError("count")],
     },
     {
       code: "class Counter { static count: number; }",
