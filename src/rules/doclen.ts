@@ -43,7 +43,7 @@ function checkComment(context: Rule.RuleContext, comment: Comment): void {
   }
 }
 
-function isDoc(comment: Comment): boolean {
+export function isDoc(comment: Comment): boolean {
   return comment.type === "Block" && comment.value.startsWith("*");
 }
 
