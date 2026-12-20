@@ -11,7 +11,7 @@ export function isDescribeCallback(node: Rule.Node): boolean {
   return callee.type === "Identifier" && callee.name === "describe";
 }
 
-function rootCallee(callee: Callee): Callee {
+export function rootCallee(callee: Callee): Callee {
   switch (callee.type) {
     case "CallExpression":
       return rootCallee(callee.callee);
