@@ -43,10 +43,11 @@ const MIN_STEM_CHARS = 4;
 const LEADING_STARS = /^[ \t]*\*?/gmu;
 const QUOTE = /["`]/u;
 const JSDOC_TAG = /(?:^|[\s{])@\p{L}/u;
-const EDGE_PUNCTUATION = /^[.,;:!?]+|[.,;:!?]+$/gu;
+const PUNCTUATION_ONLY = /^[.,;:!?]*$/u;
 const NON_WORD = /[^\p{L}\p{N}_]+/u;
 const WORD_CHAR = /^[\p{L}\p{N}_]$/u;
-const EDGE_UNDERSCORES = /^_+|_+$/gu;
+const SEPARATORS = new Set(["_", "$"]);
+const EDGE_SEPARATORS = /^[_$]+|[_$]+$/gu;
 const LOWER = /^\p{Ll}$/u;
 const UPPER = /^\p{Lu}$/u;
 const DIGIT = /^\p{N}$/u;
@@ -169,10 +170,7 @@ function hasSymbols(text: string): boolean {
   if (QUOTE.test(text) || hasSingleQuoted(text)) {
     return true;
   }
-  return text
-    .split(/\s+/u)
-    .map((token) => token.replace(EDGE_PUNCTUATION, ""))
-    .some((bare) => bare !== "" && ![...bare].some(isWordChar));
+  return text.split(/\s+/u).some(isSymbol);
 }
 
 function hasSingleQuoted(text: string): boolean {
@@ -183,6 +181,10 @@ function hasSingleQuoted(text: string): boolean {
       !isWordChar(chars[index - 1] ?? "") &&
       chars.indexOf("'", index + 1) > index + 1,
   );
+}
+
+function isSymbol(token: string): boolean {
+  return !PUNCTUATION_ONLY.test(token) && ![...token].some(isWordChar);
 }
 
 function isWordChar(char: string): boolean {
@@ -198,7 +200,7 @@ function splitName(name: string): string[] {
       continue;
     }
     const piece = chars.slice(start, index).join("");
-    const word = piece.replace(EDGE_UNDERSCORES, "").toLowerCase();
+    const word = piece.replace(EDGE_SEPARATORS, "").toLowerCase();
     if (word !== "") {
       words.push(word);
     }
@@ -211,8 +213,8 @@ function isBoundary(chars: string[], index: number): boolean {
   const previous = chars[index - 1] ?? "";
   const current = chars[index] ?? "";
   if (
-    current === "_" ||
-    previous === "_" ||
+    SEPARATORS.has(current) ||
+    SEPARATORS.has(previous) ||
     (LOWER.test(previous) && UPPER.test(current)) ||
     DIGIT.test(previous) !== DIGIT.test(current)
   ) {
