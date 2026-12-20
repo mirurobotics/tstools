@@ -14,7 +14,10 @@ type MemberNode = Extract<Rule.Node, { type: "MemberExpression" }>;
 type NodeIndex = Map<Scope.Scope["block"], Definition>;
 
 const DEFAULT_EXPORT = "default";
-const EXPORTS = new Set(["ExportDefaultDeclaration", "ExportNamedDeclaration"]);
+export const EXPORTS = new Set([
+  "ExportDefaultDeclaration",
+  "ExportNamedDeclaration",
+]);
 const THIS_MEMBER = "MemberExpression[object.type='ThisExpression']";
 const TYPE_WRAPPERS: ReadonlySet<string> = new Set([
   "TSAsExpression",
