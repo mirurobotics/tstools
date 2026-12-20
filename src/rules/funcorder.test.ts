@@ -117,6 +117,23 @@ ruleTester.run("funcorder", funcorder, {
     },
     {
       code: source(
+        "function helper() {}",
+        "class Job {",
+        "  run() {",
+        "    helper();",
+        "  }",
+        "}",
+      ),
+      errors: [
+        {
+          message:
+            "function `helper` should be below its last caller `Job.run`",
+          line: 1,
+        },
+      ],
+    },
+    {
+      code: source(
         "class Job {",
         "  #step() {}",
         "  stop = () => {};",
