@@ -5,7 +5,8 @@ import { isTypeWrapper, staticName } from "./binding.js";
 import { EQUALITY_MATCHERS, isAssert, isExpect } from "./expect.js";
 
 type Call = Extract<Rule.Node, { type: "CallExpression" }>;
-type Operand = Call["arguments"][number] | Call["callee"] | TypeWrapper<Operand>;
+type Operand =
+  Call["arguments"][number] | Call["callee"] | TypeWrapper<Operand>;
 
 interface Tally {
   first: Call;
