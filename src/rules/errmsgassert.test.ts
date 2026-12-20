@@ -85,7 +85,7 @@ ruleTester.run("errmsgassert", errmsgassert, {
       20,
     ),
     invalid('assert.throws(run, "could not run");', 20),
-    invalid("assert.throws(run, /could not/u);", 20),
+    invalid("assert.throws(run, RangeError, /could not/u);", 32),
     invalid('assert.throws(run, RangeError, "could not run");', 32),
     invalid(
       'import assert from "node:assert";\nassert.rejects(run(), { message: "could not run" });',
