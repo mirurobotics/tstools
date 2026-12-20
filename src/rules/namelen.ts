@@ -38,23 +38,7 @@ export const namelen: Rule.RuleModule = {
     if (isDeclarationFile(context.filename)) {
       return {};
     }
-    const checkedMembers = new Map<Rule.Node | null, Set<string>>();
-    const checkMember = (node: Rule.Node): void => {
-      if (isOverride(node) || isAmbient(context.sourceCode, node)) {
-        return;
-      }
-      const name = memberName(node);
-      if (name === undefined) {
-        return;
-      }
-      const checked = checkedMembers.get(node.parent) ?? new Set<string>();
-      checkedMembers.set(node.parent, checked);
-      const key = memberKey(node, name);
-      if (!checked.has(key)) {
-        checked.add(key);
-        checkName(context, name, MAX_CHARS);
-      }
-    };
+    const checkMember = memberChecker(context);
     return {
       AccessorProperty: checkMember,
       MethodDefinition: checkMember,
@@ -70,6 +54,26 @@ export const namelen: Rule.RuleModule = {
     };
   },
 };
+
+function memberChecker(context: Rule.RuleContext): (node: Rule.Node) => void {
+  const checkedMembers = new Map<Rule.Node | null, Set<string>>();
+  return (node) => {
+    if (isOverride(node) || isAmbient(context.sourceCode, node)) {
+      return;
+    }
+    const name = memberName(node);
+    if (name === undefined) {
+      return;
+    }
+    const checked = checkedMembers.get(node.parent) ?? new Set<string>();
+    checkedMembers.set(node.parent, checked);
+    const key = memberKey(node, name);
+    if (!checked.has(key)) {
+      checked.add(key);
+      checkName(context, name, MAX_CHARS);
+    }
+  };
+}
 
 function memberName(node: Rule.Node): Name | undefined {
   if (!("key" in node) || node.computed) {
