@@ -55,6 +55,11 @@ ruleTester.run("privdoc", privdoc, {
     source(
       "/** Runs the job. */",
       "function run() {}",
+      'module["exports"] = run;',
+    ),
+    source(
+      "/** Runs the job. */",
+      "function run() {}",
       "module.exports.jobs = { run };",
     ),
     source(
@@ -103,6 +108,17 @@ ruleTester.run("privdoc", privdoc, {
       "export { jobs };",
     ),
     source("/**", " * @type {number}", " */", "const retries = 3;"),
+    source(
+      "/** @type {",
+      " * { retries: number }",
+      " * } */",
+      "const options = { retries: 3 };",
+    ),
+    source(
+      "/** Runs the job. */",
+      "function run() {}",
+      "export const jobs = [run];",
+    ),
   ],
   invalid: [
     {
@@ -178,6 +194,14 @@ ruleTester.run("privdoc", privdoc, {
         "/** Runs the job. */",
         "function run() {}",
         "module.run = run;",
+      ),
+      errors: [outsideApi(1)],
+    },
+    {
+      code: source(
+        "/** Runs the job. */",
+        "function run() {}",
+        "module[exports] = run;",
       ),
       errors: [outsideApi(1)],
     },

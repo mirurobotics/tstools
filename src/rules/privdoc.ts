@@ -50,9 +50,14 @@ const EXPORT_PARENTS = new Set([
   "ExportSpecifier",
   "TSExportAssignment",
 ]);
-const OBJECT_WRAPPERS = new Set(["ObjectExpression", "Property"]);
+const COLLECTION_TYPES = new Set([
+  "ArrayExpression",
+  "ObjectExpression",
+  "Property",
+]);
 const SEPARATORS = new Set([",", ";"]);
 const TYPE_TAG = /^[\s*]*(?:@(?:import|satisfies|template|type|typedef)\b|$)/u;
+const TYPE_EXPRESSION = /\{[^{}]*\}/gu;
 
 export const privdoc: Rule.RuleModule = {
   meta: {
@@ -154,7 +159,7 @@ function isExportedValue(
   if (parent === null) {
     return false;
   }
-  if (isTypeWrapper(parent) || OBJECT_WRAPPERS.has(parent.type)) {
+  if (isTypeWrapper(parent) || COLLECTION_TYPES.has(parent.type)) {
     return isExportedValue(sourceCode, parent, seen);
   }
   if (parent.type === "VariableDeclarator" && parent.init === node) {
@@ -184,13 +189,22 @@ function isExportsTarget(target: Rule.Node): boolean {
 }
 
 function isModuleExports(member: Member): boolean {
-  const { object, property } = member;
+  const { object } = member;
   return (
     object.type === "Identifier" &&
     object.name === "module" &&
-    property.type === "Identifier" &&
-    property.name === "exports"
+    propertyName(member) === "exports"
   );
+}
+
+function propertyName(member: Member): string | undefined {
+  const { computed, property } = member;
+  if (property.type === "Literal") {
+    return typeof property.value === "string" ? property.value : undefined;
+  }
+  return !computed && property.type === "Identifier"
+    ? property.name
+    : undefined;
 }
 
 function report(context: Rule.RuleContext, node: Rule.Node): void {
@@ -241,8 +255,13 @@ function isProse(comment: Comment): boolean {
 }
 
 function isAnnotation(comment: Comment): boolean {
+  const lines = withoutTypes(comment.value).split("\n");
   return (
-    comment.value.startsWith("*") &&
-    comment.value.split("\n").every((line) => TYPE_TAG.test(line))
+    comment.value.startsWith("*") && lines.every((line) => TYPE_TAG.test(line))
   );
+}
+
+function withoutTypes(text: string): string {
+  const stripped = text.replace(TYPE_EXPRESSION, "");
+  return stripped === text ? text : withoutTypes(stripped);
 }
