@@ -37,6 +37,7 @@ ruleTester.run("commentedcode", commentedcode, {
     "// Allow `a`; declarations",
     source("// Note:", "// retries"),
     'const note = "start();";',
+    { code: "// const el = <Widget />;", filename: "widget.ts" },
   ],
   invalid: [
     {
@@ -69,6 +70,11 @@ ruleTester.run("commentedcode", commentedcode, {
     },
     {
       code: "// type Id = string;",
+      errors: [code(1)],
+    },
+    {
+      code: "// const el = <Widget />;",
+      filename: "widget.tsx",
       errors: [code(1)],
     },
     {

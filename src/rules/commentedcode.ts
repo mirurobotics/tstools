@@ -5,9 +5,14 @@ import { commentRuns, type Comment } from "./comments.js";
 
 type Statement = AST.Program["body"][number];
 
+interface Parser {
+  parseForESLint(text: string, options: { filePath: string }): { ast: unknown };
+}
+
 const LEADING_SLASHES = /^\/+/u;
 const CODE_END = /[;}]$/u;
 const BARE_VALUES = new Set(["Identifier", "Literal"]);
+const parser: Parser = tseslint.parser;
 
 export const commentedcode: Rule.RuleModule = {
   meta: {
@@ -21,7 +26,7 @@ export const commentedcode: Rule.RuleModule = {
       Program: (): void => {
         const { sourceCode } = context;
         for (const run of commentRuns(sourceCode)) {
-          if (isCode(runText(run))) {
+          if (isCode(runText(run), context.filename)) {
             context.report({
               loc: runLocation(sourceCode, run),
               messageId: "commentedCode",
@@ -43,8 +48,8 @@ function runText(run: Comment[]): string {
     .join("\n");
 }
 
-function isCode(text: string): boolean {
-  const parsed = parse(text);
+function isCode(text: string, filePath: string): boolean {
+  const parsed = parse(text, filePath);
   return (
     parsed !== undefined &&
     parsed.ast.body.length > 0 &&
@@ -52,9 +57,9 @@ function isCode(text: string): boolean {
   );
 }
 
-function parse(text: string): SourceCode | undefined {
+function parse(text: string, filePath: string): SourceCode | undefined {
   try {
-    const { ast } = tseslint.parser.parseForESLint(text);
+    const { ast } = parser.parseForESLint(text, { filePath });
     return new SourceCode(text, ast as AST.Program);
   } catch {
     return undefined;
