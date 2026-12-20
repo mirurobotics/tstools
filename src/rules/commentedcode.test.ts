@@ -26,6 +26,7 @@ ruleTester.run("commentedcode", commentedcode, {
     source("// Returns", "// nothing"),
     "// Note: retries",
     "// Warning: deprecated;",
+    "// Note: ;",
     source("// done", "// start();"),
     "// See https://example.com/docs",
     "// eslint-disable-next-line no-console",

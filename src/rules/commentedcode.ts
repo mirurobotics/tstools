@@ -74,15 +74,14 @@ function areCode(parsed: SourceCode, statements: Statement[]): boolean {
 
 function isCodeStatement(parsed: SourceCode, statement: Statement): boolean {
   if (statement.type === "LabeledStatement") {
-    return isCodeStatement(parsed, statement.body);
+    return areCode(parsed, [statement.body]);
   }
   if (statement.type === "BlockStatement") {
     return areCode(parsed, statement.body);
   }
   if (
-    statement.type === "EmptyStatement" ||
-    (statement.type === "ExpressionStatement" &&
-      BARE_VALUES.has(statement.expression.type))
+    statement.type === "ExpressionStatement" &&
+    BARE_VALUES.has(statement.expression.type)
   ) {
     return false;
   }
