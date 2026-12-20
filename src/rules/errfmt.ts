@@ -6,12 +6,6 @@ const CAPITAL_START = /^\p{Uppercase}/u;
 const WORD_SEPARATOR = /[^\p{Alphabetic}\p{N}]/u;
 const ACRONYM_CHARACTER = /[\p{Uppercase}0-9]/u;
 const TRAILING_PUNCTUATION = /[.!]\s*$/u;
-const CONTROL_CHARACTER = /\p{Cc}/gu;
-const CONTROL_ESCAPES: Record<string, string> = {
-  "\t": "\\t",
-  "\n": "\\n",
-  "\r": "\\r",
-};
 
 type CallType = "CallExpression" | "NewExpression";
 type CallNode = Extract<Rule.Node, { type: CallType }>;
@@ -26,9 +20,8 @@ export const errfmt: Rule.RuleModule = {
     },
     schema: [],
     messages: {
-      capitalized: "error string `{{text}}` is capitalized; start it lowercase",
-      trailingPunctuation:
-        "error string `{{text}}` ends with punctuation; remove it",
+      capitalized: "error message is capitalized; start it lowercase",
+      trailingPunctuation: "error message ends with punctuation; remove it",
     },
   },
   create(context) {
@@ -38,29 +31,27 @@ export const errfmt: Rule.RuleModule = {
         checkMessage(context, message);
       }
     };
-    return {
-      CallExpression: checkCall,
-      NewExpression: checkCall,
-      ThrowStatement: (node): void => {
-        checkMessage(context, node.argument);
-      },
-    };
+    return { CallExpression: checkCall, NewExpression: checkCall };
   },
 };
 
 function isErrorCallee(callee: Callee): boolean {
   switch (callee.type) {
     case "Identifier":
-      return callee.name.endsWith(ERROR_SUFFIX);
+      return isErrorClassName(callee.name);
     case "MemberExpression":
       return (
         !callee.computed &&
         callee.property.type === "Identifier" &&
-        callee.property.name.endsWith(ERROR_SUFFIX)
+        isErrorClassName(callee.property.name)
       );
     default:
       return false;
   }
+}
+
+function isErrorClassName(name: string): boolean {
+  return CAPITAL_START.test(name) && name.endsWith(ERROR_SUFFIX);
 }
 
 function checkMessage(context: Rule.RuleContext, node: Argument): void {
@@ -68,12 +59,11 @@ function checkMessage(context: Rule.RuleContext, node: Argument): void {
   if (text === undefined) {
     return;
   }
-  const data = { text: escapeControls(text) };
   if (isCapitalized(text)) {
-    context.report({ node, messageId: "capitalized", data });
+    context.report({ node, messageId: "capitalized" });
   }
   if (hasTrailingPunctuation(text)) {
-    context.report({ node, messageId: "trailingPunctuation", data });
+    context.report({ node, messageId: "trailingPunctuation" });
   }
 }
 
@@ -87,15 +77,6 @@ function messageText(node: Argument): string | undefined {
       .join(EXPRESSION_PLACEHOLDER);
   }
   return undefined;
-}
-
-function escapeControls(text: string): string {
-  return text.replace(CONTROL_CHARACTER, escapeControl);
-}
-
-function escapeControl(symbol: string): string {
-  const hexCode = symbol.charCodeAt(0).toString(16);
-  return CONTROL_ESCAPES[symbol] ?? `\\u{${hexCode}}`;
 }
 
 function isCapitalized(text: string): boolean {
