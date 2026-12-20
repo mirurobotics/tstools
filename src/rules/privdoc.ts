@@ -50,7 +50,7 @@ const EXPORT_PARENTS = new Set([
   "ExportSpecifier",
   "TSExportAssignment",
 ]);
-const COLLECTION_TYPES = new Set([
+const PASS_THROUGH_TYPES = new Set([
   "ArrayExpression",
   "ObjectExpression",
   "SpreadElement",
@@ -175,7 +175,7 @@ function isWrapping(parent: Rule.Node, node: Rule.Node): boolean {
   if (parent.type === "Property") {
     return parent.value === node;
   }
-  return isTypeWrapper(parent) || COLLECTION_TYPES.has(parent.type);
+  return isTypeWrapper(parent) || PASS_THROUGH_TYPES.has(parent.type);
 }
 
 function isExportsAssignment(node: Rule.Node): boolean {
