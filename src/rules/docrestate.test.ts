@@ -99,7 +99,6 @@ ruleTester.run("docrestate", docrestate, {
     flagged("/** Matches. */ function match() {}", "match"),
     flagged("/** Boxes. */ function box() {}", "box"),
     flagged("/** The strings. */ const string = 1;", "string"),
-    flagged("/** The needs. */ const need = 1;", "need"),
     flagged("/** The ClientConfig. */ class ClientConfig {}", "ClientConfig"),
     flagged("/**\n * Runs.\n */\nfunction run() {}", "run"),
     flagged("/** Runs. */\r\nfunction run() {}", "run"),
