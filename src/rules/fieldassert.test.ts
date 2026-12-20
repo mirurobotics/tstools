@@ -1,8 +1,9 @@
-import { RuleTester } from "eslint";
+import { Linter, RuleTester } from "eslint";
 import tseslint from "typescript-eslint";
-import { describe, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { fieldassert } from "./fieldassert.js";
+import { miruConfig } from "./plugin.js";
 
 RuleTester.describe = describe;
 RuleTester.it = it;
@@ -47,8 +48,13 @@ ruleTester.run("fieldassert", fieldassert, {
     repeat("expect(req.a).not.toBe(1);"),
     repeat("await expect(req.a).resolves.toBe(1);"),
     repeat("expect(req.a).toMatchObject({});"),
-    repeat("expect.soft(req.a).toBe(1);"),
+    repeat("expect.soft(req.a).not.toBe(1);"),
     repeat("check(req.a).toBe(1);"),
+    repeat("check.soft(req.a).toBe(1);"),
+    repeat("expect.any(req.a).toBe(1);"),
+    repeat("assert.ok(req.a);"),
+    repeat("assert.equal(1, req.a);"),
+    repeat("check.equal(req.a, 1);"),
     repeat("expect(req).toBe(1);"),
     repeat("expect(rows[0]).toBe(1);"),
     repeat("expect(req.trim()).toBe(1);"),
@@ -91,6 +97,28 @@ ruleTester.run("fieldassert", fieldassert, {
         "expect(req.b).toEqual([]);",
         "expect(req.c).toStrictEqual({});",
         "expect(req.d).toEqual([]);",
+      ),
+      errors: [tooMany("req", 4, 1)],
+    },
+    {
+      code: source(
+        "assert.equal(req.a, 1);",
+        "assert.strictEqual(req.b, 1);",
+        "assert.deepStrictEqual(req.c, {});",
+        "assert.deepEqual(req.d, {});",
+      ),
+      errors: [tooMany("req", 4, 1)],
+    },
+    {
+      code: repeat("expect.soft(req.a).toBe(1);"),
+      errors: [tooMany("req", 4, 1)],
+    },
+    {
+      code: source(
+        "expect(req.a).toBe(1);",
+        "assert.equal(req.b, 1);",
+        "expect.soft(req.c).toEqual([]);",
+        "assert.strictEqual(req.d, 1);",
       ),
       errors: [tooMany("req", 4, 1)],
     },
@@ -143,4 +171,24 @@ ruleTester.run("fieldassert", fieldassert, {
       errors: [tooMany("this", 4, 1)],
     },
   ],
+});
+
+describe("fieldassert test files", () => {
+  const cwd = "/srv/tests/repo";
+  const linter = new Linter({ cwd });
+  const config: Linter.Config[] = [
+    { files: ["**/*.ts"], languageOptions: { parser: tseslint.parser } },
+    ...miruConfig,
+  ];
+  const code = repeat("assert.equal(opts.a, 1);");
+
+  it.each([
+    { file: "src/lib.test.ts", ruleIds: ["miru/fieldassert"] },
+    { file: "test/api.ts", ruleIds: ["miru/fieldassert"] },
+    { file: "tests/run.ts", ruleIds: ["miru/fieldassert"] },
+    { file: "src/lib.ts", ruleIds: [] },
+  ])("should lint $file only if it is a test file", ({ file, ruleIds }) => {
+    const messages = linter.verify(code, config, `${cwd}/${file}`);
+    expect(messages.map((message) => message.ruleId)).toEqual(ruleIds);
+  });
 });
