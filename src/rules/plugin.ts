@@ -35,7 +35,7 @@ const rules = {
   todoissue,
   varname,
 };
-const TEST_FILES = [
+export const TEST_FILES = [
   "**/*.{test,spec}.{cjs,cts,js,jsx,mjs,mts,ts,tsx}",
   "**/test/**",
   "**/tests/**",

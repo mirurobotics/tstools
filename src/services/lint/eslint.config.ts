@@ -5,7 +5,7 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import simpleImportSort from "eslint-plugin-simple-import-sort";
 import tseslint from "typescript-eslint";
 
-import { miruConfig } from "../../rules/plugin.js";
+import { miruConfig, TEST_FILES } from "../../rules/plugin.js";
 
 const IMPORT_GROUPS = [
   ["^\\u0000"],
@@ -33,6 +33,18 @@ export default defineConfig(
       "no-throw-literal": "error",
       "@typescript-eslint/max-params": ["error", { max: 6 }],
       "no-console": "error",
+      "@typescript-eslint/consistent-type-assertions": [
+        "error",
+        { assertionStyle: "never" },
+      ],
+      "@typescript-eslint/no-non-null-assertion": "error",
+    },
+  },
+  {
+    files: TEST_FILES,
+    rules: {
+      "@typescript-eslint/consistent-type-assertions": "off",
+      "@typescript-eslint/no-non-null-assertion": "off",
     },
   },
   {
