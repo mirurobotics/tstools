@@ -184,6 +184,7 @@ describe("fieldassert test files", () => {
 
   it.each([
     { file: "src/lib.test.ts", ruleIds: ["miru/fieldassert"] },
+    { file: "test/api.ts", ruleIds: ["miru/fieldassert"] },
     { file: "tests/run.ts", ruleIds: ["miru/fieldassert"] },
     { file: "src/lib.ts", ruleIds: [] },
   ])("should lint $file only if it is a test file", ({ file, ruleIds }) => {

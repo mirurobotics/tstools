@@ -23,6 +23,7 @@ const rules = {
 };
 const TEST_FILES = [
   "**/*.{test,spec}.{cjs,cts,js,jsx,mjs,mts,ts,tsx}",
+  "**/test/**",
   "**/tests/**",
   "**/__tests__/**",
 ];
