@@ -1,10 +1,10 @@
 import type { Rule, Scope, SourceCode } from "eslint";
 
 import {
-  bindingParent,
   isAmbient,
   isDeclarationFile,
   isModuleScope,
+  isParameterProperty,
   isShorthandField,
 } from "./binding.js";
 
@@ -142,12 +142,4 @@ function bindingLimit(
   return isModuleVariable || isParameterProperty(sourceCode, definition.name)
     ? MAX_CHARS
     : MAX_LOCAL_CHARS;
-}
-
-function isParameterProperty(
-  sourceCode: SourceCode,
-  name: Scope.Definition["name"],
-): boolean {
-  const parent: { type: string } | undefined = bindingParent(sourceCode, name);
-  return parent?.type === "TSParameterProperty";
 }

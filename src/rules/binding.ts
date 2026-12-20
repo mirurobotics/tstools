@@ -28,7 +28,18 @@ export function isShorthandField(
   return field?.type === "Property" && field.shorthand;
 }
 
-export function bindingParent(
+export function isParameterProperty(
+  sourceCode: SourceCode,
+  identifier: Identifier,
+): boolean {
+  const parent: { type: string } | undefined = bindingParent(
+    sourceCode,
+    identifier,
+  );
+  return parent?.type === "TSParameterProperty";
+}
+
+function bindingParent(
   sourceCode: SourceCode,
   identifier: Identifier,
 ): Node | undefined {
