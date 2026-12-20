@@ -71,7 +71,7 @@ function isDirective(comment: Comment): boolean {
   return labels.has(label) || TOOL_DIRECTIVE.test(comment.value);
 }
 
-function isInBody(sourceCode: SourceCode, comment: Comment): boolean {
+export function isInBody(sourceCode: SourceCode, comment: Comment): boolean {
   const [start] = sourceCode.getRange(comment);
   const node = sourceCode.getNodeByRangeIndex(start) as Rule.Node | null;
   const body = enclosingBody(node);
