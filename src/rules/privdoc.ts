@@ -34,11 +34,22 @@ const DECLARATION_TYPES = new Set([
   "TSTypeAliasDeclaration",
   "VariableDeclaration",
 ]);
+const STATEMENT_TYPES = new Set([
+  ...DECLARATION_TYPES,
+  "ExportDefaultDeclaration",
+  "ExportNamedDeclaration",
+]);
 const MODULE_BODIES = new Set(["Program", "TSModuleBlock"]);
 const EXPORT_PARENTS = new Set([
   "ExportDefaultDeclaration",
   "ExportSpecifier",
   "TSExportAssignment",
+]);
+const WRAPPERS = new Set([
+  "TSAsExpression",
+  "TSNonNullExpression",
+  "TSSatisfiesExpression",
+  "TSTypeAssertion",
 ]);
 const SEPARATORS = new Set([",", ";"]);
 
@@ -82,9 +93,14 @@ function isOutsideApi(sourceCode: SourceCode, node: Rule.Node): boolean {
 }
 
 function isDocumentable(node: Rule.Node): boolean {
+  return MEMBER_TYPES.has(node.type) || isModuleDeclaration(node);
+}
+
+function isModuleDeclaration(node: Rule.Node): boolean {
   return (
     node.type !== "Program" &&
-    (MEMBER_TYPES.has(node.type) || MODULE_BODIES.has(node.parent.type))
+    STATEMENT_TYPES.has(node.type) &&
+    MODULE_BODIES.has(node.parent.type)
   );
 }
 
@@ -107,8 +123,18 @@ function isPrivateMember(member: Rule.Node): boolean {
 
 function isExported(variable: Scope.Variable): boolean {
   return variable.references.some(({ identifier }) =>
-    EXPORT_PARENTS.has((identifier as Identifier).parent.type),
+    isExportedValue(identifier as Identifier),
   );
+}
+
+function isExportedValue(node: Rule.Node): boolean {
+  const { parent } = node;
+  if (parent === null) {
+    return false;
+  }
+  return WRAPPERS.has(parent.type)
+    ? isExportedValue(parent)
+    : EXPORT_PARENTS.has(parent.type);
 }
 
 function report(context: Rule.RuleContext, node: Rule.Node): void {

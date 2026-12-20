@@ -112,7 +112,17 @@ export function isInBody(sourceCode: SourceCode, comment: Comment): boolean {
 }
 
 export function isInFunctionBody(node: Rule.Node): boolean {
-  return enclosingBody(node) !== null;
+  const { parent } = node;
+  if (parent === null) {
+    return false;
+  }
+  return isBodyOf(parent, node) || isInFunctionBody(parent);
+}
+
+function isBodyOf(parent: Rule.Node, node: Rule.Node): boolean {
+  return (
+    FUNCTION_TYPES.has(parent.type) && "body" in parent && parent.body === node
+  );
 }
 
 function enclosingBody(node: Rule.Node | null): Block | null {
