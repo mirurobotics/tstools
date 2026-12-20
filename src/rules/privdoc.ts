@@ -6,10 +6,10 @@ import {
   isTypeWrapper,
 } from "./binding.js";
 import {
+  type Comment,
   isDirective,
   isInFunctionBody,
   leadingRun,
-  type Comment,
 } from "./comments.js";
 
 type Identifier = Extract<Rule.Node, { type: "Identifier" }>;
