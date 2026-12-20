@@ -168,8 +168,9 @@ function isExported(
     return false;
   }
   seen.add(variable);
-  return variable.references.some(({ identifier }) =>
-    isRuleNode(identifier) && isExportedValue(sourceCode, identifier, seen),
+  return variable.references.some(
+    ({ identifier }) =>
+      isRuleNode(identifier) && isExportedValue(sourceCode, identifier, seen),
   );
 }
 
