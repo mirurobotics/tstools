@@ -55,6 +55,11 @@ ruleTester.run("privdoc", privdoc, {
     source(
       "/** Runs the job. */",
       "function run() {}",
+      "module.exports = exports = run;",
+    ),
+    source(
+      "/** Runs the job. */",
+      "function run() {}",
       'module["exports"] = run;',
     ),
     source(
@@ -227,6 +232,7 @@ ruleTester.run("privdoc", privdoc, {
         "function wrap(module) {",
         "  module.exports = run;",
         "}",
+        "exports = run;",
       ),
       errors: [outsideApi(1)],
     },

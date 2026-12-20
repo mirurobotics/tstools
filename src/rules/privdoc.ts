@@ -162,6 +162,9 @@ function isExportedValue(
   if (parent === null) {
     return false;
   }
+  if (isExportsAssignment(sourceCode, parent)) {
+    return true;
+  }
   if (isWrapping(parent, node)) {
     return isExportedValue(sourceCode, parent, seen);
   }
@@ -171,9 +174,7 @@ function isExportedValue(
       isDeclaredExport(sourceCode, parent, seen)
     );
   }
-  return (
-    EXPORT_PARENTS.has(parent.type) || isExportsAssignment(sourceCode, parent)
-  );
+  return EXPORT_PARENTS.has(parent.type);
 }
 
 function isWrapping(parent: Rule.Node, node: Rule.Node): boolean {
@@ -182,6 +183,9 @@ function isWrapping(parent: Rule.Node, node: Rule.Node): boolean {
   }
   if (parent.type === "ConditionalExpression") {
     return parent.test !== node;
+  }
+  if (parent.type === "AssignmentExpression") {
+    return parent.right === node;
   }
   if (parent.type === "SequenceExpression") {
     return parent.expressions.at(-1) === node;
@@ -192,6 +196,7 @@ function isWrapping(parent: Rule.Node, node: Rule.Node): boolean {
 function isExportsAssignment(sourceCode: SourceCode, node: Rule.Node): boolean {
   return (
     node.type === "AssignmentExpression" &&
+    node.left.type === "MemberExpression" &&
     isExportsTarget(sourceCode, node.left as Rule.Node)
   );
 }
