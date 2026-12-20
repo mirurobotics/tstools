@@ -23,10 +23,6 @@ export default defineConfig(
     plugins: { "simple-import-sort": simpleImportSort },
     rules: {
       "simple-import-sort/imports": ["error", { groups: IMPORT_GROUPS }],
-    },
-  },
-  {
-    rules: {
       "max-lines": [
         "error",
         { max: 300, skipBlankLines: true, skipComments: true },
