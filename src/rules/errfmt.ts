@@ -1,4 +1,4 @@
-import type { Rule } from "eslint";
+import type { Rule, SourceCode } from "eslint";
 
 const ERROR_SUFFIX = "Error";
 const EXPRESSION_PLACEHOLDER = "${…}";
@@ -9,7 +9,10 @@ const TRAILING_PUNCTUATION = /[.!]\s*$/u;
 
 type CallType = "CallExpression" | "NewExpression";
 type CallNode = Extract<Rule.Node, { type: CallType }>;
-type Callee = CallNode["callee"];
+type ClassType = "ClassDeclaration" | "ClassExpression";
+type Ancestor = ReturnType<SourceCode["getAncestors"]>[number];
+type ClassNode = Extract<Ancestor, { type: ClassType }>;
+type ClassReference = NonNullable<ClassNode["superClass"]>;
 type Argument = CallNode["arguments"][number];
 
 export const errfmt: Rule.RuleModule = {
@@ -27,7 +30,12 @@ export const errfmt: Rule.RuleModule = {
   create(context) {
     const checkCall = (node: CallNode): void => {
       const [message] = node.arguments;
-      if (message !== undefined && isErrorCallee(node.callee)) {
+      const reference = constructedClass(context.sourceCode, node);
+      if (
+        message !== undefined &&
+        reference !== null &&
+        isErrorClass(reference)
+      ) {
         checkMessage(context, message);
       }
     };
@@ -35,15 +43,29 @@ export const errfmt: Rule.RuleModule = {
   },
 };
 
-function isErrorCallee(callee: Callee): boolean {
-  switch (callee.type) {
+function constructedClass(
+  sourceCode: SourceCode,
+  node: CallNode,
+): ClassReference | null {
+  if (node.callee.type !== "Super") {
+    return node.callee;
+  }
+  return sourceCode.getAncestors(node).findLast(isClass)?.superClass ?? null;
+}
+
+function isClass(node: Ancestor): node is ClassNode {
+  return node.type === "ClassDeclaration" || node.type === "ClassExpression";
+}
+
+function isErrorClass(reference: ClassReference): boolean {
+  switch (reference.type) {
     case "Identifier":
-      return isErrorClassName(callee.name);
+      return isErrorClassName(reference.name);
     case "MemberExpression":
       return (
-        !callee.computed &&
-        callee.property.type === "Identifier" &&
-        isErrorClassName(callee.property.name)
+        !reference.computed &&
+        reference.property.type === "Identifier" &&
+        isErrorClassName(reference.property.name)
       );
     default:
       return false;
