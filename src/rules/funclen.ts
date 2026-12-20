@@ -1,6 +1,7 @@
-import type { Rule, SourceCode } from "eslint";
+import type { AST, Rule, SourceCode } from "eslint";
 
 const MAX_LINES = 30;
+const CLOSING_PUNCTUATORS = new Set([")", "]", "}", ",", ";"]);
 const FLAT_LITERAL =
   ":matches(ArrayExpression, ObjectExpression):not(:has(:function))";
 
@@ -73,7 +74,7 @@ function hasCodeAfter(sourceCode: SourceCode, literal: Rule.Node): boolean {
   const line = sourceCode.getLoc(literal).end.line;
   let token = sourceCode.getTokenAfter(literal);
   while (token !== null && token.loc.start.line === line) {
-    if (token.type !== "Punctuator") {
+    if (token.type !== "Punctuator" || !CLOSING_PUNCTUATORS.has(token.value)) {
       return true;
     }
     token = sourceCode.getTokenAfter(token);
@@ -120,7 +121,11 @@ function countBodyLines(
 ): number {
   const { start, end } = sourceCode.getLoc(body);
   const lines = new Set<number>();
-  for (const { loc } of sourceCode.getTokens(body)) {
+  for (const token of sourceCode.getTokens(body)) {
+    if (isBlankJsxText(token)) {
+      continue;
+    }
+    const { loc } = token;
     for (let line = loc.start.line; line <= loc.end.line; line++) {
       if (line > start.line && line < end.line && !tails.has(line)) {
         lines.add(line);
@@ -128,6 +133,10 @@ function countBodyLines(
     }
   }
   return lines.size;
+}
+
+function isBlankJsxText(token: AST.Token): boolean {
+  return token.type === "JSXText" && token.value.trim() === "";
 }
 
 function functionLabel(node: FunctionNode): string {
