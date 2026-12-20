@@ -1,6 +1,7 @@
 import type { Rule, SourceCode } from "eslint";
 
-const ERROR_SUFFIX = "Error";
+import { isErrorClass } from "./errorclass.js";
+
 const EXPRESSION_PLACEHOLDER = "${…}";
 const CAPITAL_START = /^\p{Uppercase}/u;
 const WORD_SEPARATOR = /[^\p{Alphabetic}\p{N}]/u;
@@ -54,24 +55,6 @@ function constructedClass(
 
 function isClass(node: Ancestor): node is ClassNode {
   return node.type === "ClassDeclaration" || node.type === "ClassExpression";
-}
-
-function isErrorClass(reference: ClassReference): boolean {
-  switch (reference.type) {
-    case "Identifier":
-      return isErrorClassName(reference.name);
-    case "MemberExpression":
-      if (reference.computed || reference.property.type !== "Identifier") {
-        return false;
-      }
-      return isErrorClassName(reference.property.name);
-    default:
-      return false;
-  }
-}
-
-function isErrorClassName(name: string): boolean {
-  return CAPITAL_START.test(name) && name.endsWith(ERROR_SUFFIX);
 }
 
 function checkMessage(context: Rule.RuleContext, node: Argument): void {

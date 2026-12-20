@@ -2,7 +2,7 @@ import type { Rule } from "eslint";
 
 import type { TypeWrapperType } from "./binding.js";
 import { isTypeWrapper } from "./binding.js";
-import { isExpect } from "./expect.js";
+import { isAssert, isExpect } from "./expect.js";
 
 type Call = Extract<Rule.Node, { type: "CallExpression" }>;
 type Callee = Call["callee"];
@@ -73,9 +73,7 @@ function messageTexts(node: Call): (Argument | Call)[] {
   if (isExpectChain(callee.object)) {
     return matcherTexts(node, method);
   }
-  const isAssert =
-    callee.object.type === "Identifier" && callee.object.name === "assert";
-  return isAssert ? assertTexts(node, method) : [];
+  return isAssert(callee.object) ? assertTexts(node, method) : [];
 }
 
 function isExpectChain(node: Callee): boolean {
