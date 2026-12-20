@@ -153,10 +153,10 @@ function isMessageRead(node: Operand): boolean {
       isMessageKey(node.property, node.computed) || isMessageRead(node.object)
     );
   }
-  return operands(node).some(isMessageRead);
+  return subexpressions(node).some(isMessageRead);
 }
 
-function operands(node: Operand): Operand[] {
+function subexpressions(node: Operand): Operand[] {
   if (isTypeWrapper(node)) {
     return [node.expression];
   }
