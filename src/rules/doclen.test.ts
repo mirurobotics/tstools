@@ -93,6 +93,15 @@ ruleTester.run("doclen", doclen, {
       errors: [tooLong(2)],
     },
     {
+      code: source(
+        "/**",
+        " * Loads it.",
+        " * @see https://a.io/@module/x",
+        " */",
+      ),
+      errors: [tooLong(2)],
+    },
+    {
       code: fileDoc(21),
       errors: [tooLong(21, 20)],
     },

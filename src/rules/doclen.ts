@@ -6,7 +6,8 @@ type Comment = ReturnType<SourceCode["getAllComments"]>[number];
 
 const MAX_LINES = 1;
 const MAX_FILE_LINES = 20;
-const FILE_TAG = /@(?:packageDocumentation|module|file|fileoverview)\b/u;
+const FILE_TAG =
+  /^[\s*]*@(?:packageDocumentation|module|file|fileoverview)\b/mu;
 const LINE_BREAK = /\r\n|[\n\r\u2028\u2029]/u;
 const BLANK = /^[\s*]*$/u;
 
