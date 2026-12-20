@@ -95,22 +95,27 @@ function checkBindings(context: Rule.RuleContext): void {
   );
   const seen = new Set<Name>();
   for (const variable of variables) {
-    const [definition] = variable.defs;
-    if (!isNamed(definition) || seen.has(definition.name)) {
-      continue;
-    }
-    seen.add(definition.name);
-    if (isChecked(sourceCode, definition)) {
-      const limit = bindingLimit(sourceCode, variable.scope, definition);
-      checkName(context, definition.name, limit);
+    const definitions = variable.defs.filter(
+      (definition) =>
+        isNamed(definition) &&
+        !seen.has(definition.name) &&
+        isChecked(sourceCode, definition),
+    );
+    variable.defs.forEach((definition) => seen.add(definition.name));
+    const [strictest] = definitions
+      .map((definition) => ({
+        definition,
+        limit: bindingLimit(sourceCode, variable.scope, definition),
+      }))
+      .sort((left, right) => left.limit - right.limit);
+    if (strictest !== undefined) {
+      checkName(context, strictest.definition.name, strictest.limit);
     }
   }
 }
 
-function isNamed(
-  definition: Scope.Definition | undefined,
-): definition is Scope.Definition {
-  return definition?.name.type === "Identifier";
+function isNamed(definition: Scope.Definition): boolean {
+  return definition.name.type === "Identifier";
 }
 
 function isChecked(
