@@ -1,0 +1,118 @@
+import { RuleTester } from "eslint";
+import tseslint from "typescript-eslint";
+import { describe, it } from "vitest";
+
+import { fieldassert } from "./fieldassert.js";
+
+RuleTester.describe = describe;
+RuleTester.it = it;
+RuleTester.itOnly = it.only;
+
+const ruleTester = new RuleTester({
+  languageOptions: { parser: tseslint.parser },
+});
+
+function source(...lines: string[]): string {
+  return lines.join("\n");
+}
+
+function expects(...subjects: string[]): string {
+  return source(...subjects.map((subject) => `expect(${subject}).toBe(1);`));
+}
+
+function repeat(line: string): string {
+  return source(line, line, line, line);
+}
+
+function tooMany(
+  receiver: string,
+  count: number,
+  line: number,
+): RuleTester.TestCaseError {
+  return { messageId: "tooMany", data: { receiver, count, max: 3 }, line };
+}
+
+ruleTester.run("fieldassert", fieldassert, {
+  valid: [
+    source(
+      "function outer() {",
+      "  expect(req.a).toBe(1);",
+      "  expect(req.b).toBe(1);",
+      "  const inner = () => {",
+      "    expect(req.c).toBe(1);",
+      "    expect(req.d).toBe(1);",
+      "  };",
+      "}",
+    ),
+    repeat("expect(req.a).not.toBe(1);"),
+    repeat("await expect(req.a).resolves.toBe(1);"),
+    repeat("expect(req.a).toMatchObject({});"),
+    repeat("expect.soft(req.a).toBe(1);"),
+    repeat("expect(req).toBe(1);"),
+    repeat("expect(rows[0]).toBe(1);"),
+    repeat("expect(req.trim()).toBe(1);"),
+    repeat("expect(getReq().method).toBe(1);"),
+    repeat("expect(vi.mocked(f).mock.calls).toEqual([]);"),
+    expects("req.a", "req.b", "res.a", "res.b"),
+    expects("req.a", "req.b", "req.c"),
+  ],
+  invalid: [
+    {
+      code: source(
+        'it("reads", () => {',
+        expects("req.a", "req.b", "req.c", "req.d", "req.e"),
+        "});",
+      ),
+      errors: [tooMany("req", 5, 2)],
+    },
+    {
+      code: source(
+        "expect(req.a).toBe(1);",
+        "expect(req.b).toEqual([]);",
+        "expect(req.c).toStrictEqual({});",
+        "expect(req.d).toEqual([]);",
+      ),
+      errors: [tooMany("req", 4, 1)],
+    },
+    {
+      code: expects("req.a", "req.b", "req.c", "req.d.e"),
+      errors: [tooMany("req", 4, 1)],
+    },
+    {
+      code: expects("req.a", "req.b", "req.c", "req.items[0]"),
+      errors: [tooMany("req", 4, 1)],
+    },
+    {
+      code: expects("req.a", "req.b", "req.c", "req.token.trim()"),
+      errors: [tooMany("req", 4, 1)],
+    },
+    {
+      code: expects("req.a", "req.b", "req.c", "req?.d"),
+      errors: [tooMany("req", 4, 1)],
+    },
+    {
+      code: expects("req.a", "req.b", "req.c", "req.d as string"),
+      errors: [tooMany("req", 4, 1)],
+    },
+    {
+      code: expects("req.a", "req.b", "req.c", "req.d!"),
+      errors: [tooMany("req", 4, 1)],
+    },
+    {
+      code: expects("req.a", "req.b", "req.c", "req.d satisfies string"),
+      errors: [tooMany("req", 4, 1)],
+    },
+    {
+      code: expects("req.a", "req.b", "req.c", "await req.d"),
+      errors: [tooMany("req", 4, 1)],
+    },
+    {
+      code: expects("req.a", "req.b", "req.c", "!req.d"),
+      errors: [tooMany("req", 4, 1)],
+    },
+    {
+      code: expects("this.a", "this.b", "this.c", "this.d"),
+      errors: [tooMany("this", 4, 1)],
+    },
+  ],
+});
