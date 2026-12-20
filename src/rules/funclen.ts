@@ -1,7 +1,8 @@
 import type { Rule, SourceCode } from "eslint";
 
 const MAX_LINES = 30;
-const CLOSING_PUNCTUATORS = new Set([")", "]", "}", ",", ";"]);
+const CLOSING_PUNCTUATORS = new Set([")", "]", "}", ",", ";", "/", ">"]);
+const TYPE_ASSERTIONS = new Set(["TSAsExpression", "TSSatisfiesExpression"]);
 const FLAT_LITERAL =
   ":matches(ArrayExpression, ObjectExpression):not(:has(:function))";
 
@@ -83,7 +84,7 @@ function blankLines(sourceCode: SourceCode): Set<number> {
 
 function hasCodeAfter(sourceCode: SourceCode, literal: Rule.Node): boolean {
   const line = sourceCode.getLoc(literal).end.line;
-  let token = sourceCode.getTokenAfter(literal);
+  let token = sourceCode.getTokenAfter(outermostAssertion(literal));
   while (token !== null && token.loc.start.line === line) {
     if (token.type !== "Punctuator" || !CLOSING_PUNCTUATORS.has(token.value)) {
       return true;
@@ -91,6 +92,12 @@ function hasCodeAfter(sourceCode: SourceCode, literal: Rule.Node): boolean {
     token = sourceCode.getTokenAfter(token);
   }
   return false;
+}
+
+function outermostAssertion(node: Rule.Node): Rule.Node {
+  return TYPE_ASSERTIONS.has(node.parent.type)
+    ? outermostAssertion(node.parent)
+    : node;
 }
 
 function checkFunction(
