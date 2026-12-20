@@ -138,6 +138,11 @@ ruleTester.run("privdoc", privdoc, {
     source(
       "/** Runs the job. */",
       "function run() {}",
+      "export const job = (current ??= run);",
+    ),
+    source(
+      "/** Runs the job. */",
+      "function run() {}",
       "export default (initialize(), run);",
     ),
   ],

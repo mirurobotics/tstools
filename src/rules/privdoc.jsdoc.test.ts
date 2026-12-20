@@ -97,8 +97,16 @@ ruleTester.run("privdoc", privdoc, {
         "function stop() {}",
         "/** @param retries=3 Number of retries. */",
         "function retry(retries) {}",
+        "/** @param [retries=3] Retries, in [0, 5] */",
+        "function backoff(retries) {}",
       ),
-      errors: [outsideApi(1), outsideApi(3), outsideApi(5), outsideApi(7)],
+      errors: [
+        outsideApi(1),
+        outsideApi(3),
+        outsideApi(5),
+        outsideApi(7),
+        outsideApi(9),
+      ],
     },
     {
       code: source(
