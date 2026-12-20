@@ -1,13 +1,15 @@
-import type { Rule } from "eslint";
+import type { Rule, SourceCode } from "eslint";
 
 import {
   isAmbient,
+  isBuiltin,
   isDeclarationFile,
   isInAmbientContext,
   isModuleScope,
 } from "./binding.js";
 
 const COLLECTIONS = new Set(["Array", "Map", "Set", "WeakMap", "WeakSet"]);
+const CALLABLE_COLLECTIONS = new Set(["Array"]);
 const READONLY_TYPES = new Set([
   "ReadonlyArray",
   "ReadonlyMap",
@@ -104,7 +106,10 @@ function checkLet(context: Rule.RuleContext, node: Declaration): void {
 
 function checkConst(context: Rule.RuleContext, node: Declaration): void {
   for (const { id, init } of node.declarations) {
-    if (id.type === "Identifier" && isMutableCollection(id, init)) {
+    if (
+      id.type === "Identifier" &&
+      isMutableCollection(context.sourceCode, id, init)
+    ) {
       context.report({
         node: id,
         messageId: "emptyCollection",
@@ -115,7 +120,10 @@ function checkConst(context: Rule.RuleContext, node: Declaration): void {
 }
 
 function checkStatic(context: Rule.RuleContext, node: Field): void {
-  if (isReadonly(node) && !isMutableCollection(node, node.value)) {
+  if (
+    isReadonly(node) &&
+    !isMutableCollection(context.sourceCode, node, node.value)
+  ) {
     return;
   }
   context.report({
@@ -129,26 +137,37 @@ function isReadonly(node: Field): boolean {
   return "readonly" in node && node.readonly === true;
 }
 
-function isMutableCollection(target: Annotated, value: Value): boolean {
+function isMutableCollection(
+  sourceCode: SourceCode,
+  target: Annotated,
+  value: Value,
+): boolean {
   return (
-    isEmptyCollection(value) &&
+    isEmptyCollection(sourceCode, value) &&
     !isReadonlyType(target.typeAnnotation?.typeAnnotation)
   );
 }
 
-function isEmptyCollection(value: Value): boolean {
+function isEmptyCollection(sourceCode: SourceCode, value: Value): boolean {
   if (isWrapper(value)) {
-    return !isReadonlyAssertion(value) && isEmptyCollection(value.expression);
+    return (
+      !isReadonlyAssertion(value) &&
+      isEmptyCollection(sourceCode, value.expression)
+    );
   }
   if (value?.type === "ArrayExpression") {
     return value.elements.length === 0;
   }
-  return (
-    value?.type === "NewExpression" &&
-    value.arguments.length === 0 &&
-    value.callee.type === "Identifier" &&
-    COLLECTIONS.has(value.callee.name)
-  );
+  if (
+    (value?.type !== "NewExpression" && value?.type !== "CallExpression") ||
+    value.arguments.length > 0 ||
+    value.callee.type !== "Identifier"
+  ) {
+    return false;
+  }
+  const names =
+    value.type === "NewExpression" ? COLLECTIONS : CALLABLE_COLLECTIONS;
+  return names.has(value.callee.name) && isBuiltin(sourceCode, value.callee);
 }
 
 function isWrapper(value: Value): value is Value & Wrapper {
@@ -161,7 +180,8 @@ function isReadonlyAssertion(wrapper: Wrapper): boolean {
 
 function isReadonlyType(type: TypeNode | undefined): boolean {
   if (type?.typeName?.name === "Readonly") {
-    return ARRAY_TYPES.has(type.typeArguments?.params[0]?.type ?? "");
+    const inner = type.typeArguments?.params[0];
+    return ARRAY_TYPES.has(inner?.type ?? "") || isReadonlyType(inner);
   }
   return (
     type?.operator === "readonly" ||
