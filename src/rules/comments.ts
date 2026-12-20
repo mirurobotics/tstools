@@ -70,11 +70,10 @@ export function isContinuation(
   }
   const aboveEnd = sourceCode.getLoc(above).end.line;
   const belowStart = sourceCode.getLoc(below).start.line;
-  return (
-    aboveEnd + 1 === belowStart &&
-    isOwnLine(sourceCode, above) &&
-    isOwnLine(sourceCode, below)
-  );
+  if (aboveEnd + 1 !== belowStart) {
+    return false;
+  }
+  return isOwnLine(sourceCode, above) && isOwnLine(sourceCode, below);
 }
 
 function isDocOf(
@@ -92,11 +91,11 @@ function isDocOf(
 function isOwnLine(sourceCode: SourceCode, comment: Comment): boolean {
   const { start, end } = sourceCode.getLoc(comment);
   const before = sourceCode.getTokenBefore(comment, { includeComments: true });
+  if (before !== null && sourceCode.getLoc(before).end.line >= start.line) {
+    return false;
+  }
   const after = sourceCode.getTokenAfter(comment, { includeComments: true });
-  return (
-    (before === null || sourceCode.getLoc(before).end.line < start.line) &&
-    (after === null || sourceCode.getLoc(after).start.line > end.line)
-  );
+  return after === null || sourceCode.getLoc(after).start.line > end.line;
 }
 
 export function isDirective(comment: Comment): boolean {

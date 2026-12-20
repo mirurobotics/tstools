@@ -60,11 +60,10 @@ function isCaller(
   callee: Definition,
   reached: Set<Definition>,
 ): boolean {
-  return (
-    caller.callees.has(callee) &&
-    !reached.has(caller) &&
-    !isInside(caller.node, callee.node)
-  );
+  if (!caller.callees.has(callee)) {
+    return false;
+  }
+  return !reached.has(caller) && !isInside(caller.node, callee.node);
 }
 
 function isInside(node: Rule.Node | null, outer: Rule.Node): boolean {
