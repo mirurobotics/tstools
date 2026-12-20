@@ -4,6 +4,7 @@ import {
   isAmbient,
   isBuiltin,
   isDeclarationFile,
+  isInAmbientContext,
   isModuleScope,
   isTypeWrapper,
 } from "./binding.js";
@@ -60,7 +61,7 @@ export const mutableglobal: Rule.RuleModule = {
       return {};
     }
     const checkField = (node: Field): void => {
-      if (node.static && !isAmbient(context.sourceCode, node.parent)) {
+      if (node.static && !isInAmbientContext(context.sourceCode, node)) {
         checkStatic(context, node);
       }
     };
