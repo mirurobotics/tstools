@@ -23,6 +23,7 @@ const rules = {
 };
 const TEST_FILES = [
   "**/*.{test,spec}.{cjs,cts,js,jsx,mjs,mts,ts,tsx}",
+  "**/test/**",
   "**/tests/**",
   "**/__tests__/**",
 ];
@@ -37,5 +38,9 @@ export const miruConfig: Linter.Config[] = [
   {
     files: TEST_FILES,
     rules: { "miru/varname": ["error", { allow: ["tc"] }] },
+  },
+  {
+    ignores: TEST_FILES,
+    rules: { "miru/fieldassert": "off" },
   },
 ];

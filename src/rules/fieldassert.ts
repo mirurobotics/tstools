@@ -1,6 +1,7 @@
 import type { Rule } from "eslint";
 
 type Call = Extract<Rule.Node, { type: "CallExpression" }>;
+type Member = Extract<Rule.Node, { type: "MemberExpression" }>;
 type Operand = Call["arguments"][number] | Call["callee"] | TypeWrapper;
 
 interface TypeWrapper {
@@ -19,17 +20,23 @@ interface Tally {
 
 const MAX_FIELD_ASSERTS = 3;
 const EQUALITY_MATCHERS = new Set(["toBe", "toEqual", "toStrictEqual"]);
+const EQUALITY_ASSERTS = new Set([
+  "deepEqual",
+  "deepStrictEqual",
+  "equal",
+  "strictEqual",
+]);
 
 export const fieldassert: Rule.RuleModule = {
   meta: {
     type: "suggestion",
     docs: {
-      description: `Limit expect calls on fields of one value to ${MAX_FIELD_ASSERTS} per function`,
+      description: `Limit equality asserts on fields of one value to ${MAX_FIELD_ASSERTS} per function`,
     },
     schema: [],
     messages: {
       tooMany:
-        "{{count}} expect calls assert fields of `{{receiver}}` (limit {{max}}); compare one expected object instead",
+        "{{count}} equality asserts on fields of `{{receiver}}` (limit {{max}}); compare one expected object instead",
     },
   },
   create(context) {
@@ -61,22 +68,45 @@ export const fieldassert: Rule.RuleModule = {
 };
 
 function assertedReceiver(node: Call): string | undefined {
+  const value = assertedValue(node);
+  return value === undefined ? undefined : rootReceiver(value, false);
+}
+
+function assertedValue(node: Call): Operand | undefined {
   const { callee } = node;
   if (
     callee.type !== "MemberExpression" ||
     callee.computed ||
-    callee.property.type !== "Identifier" ||
-    !EQUALITY_MATCHERS.has(callee.property.name) ||
-    callee.object.type !== "CallExpression"
+    callee.property.type !== "Identifier"
   ) {
     return undefined;
   }
-  const subject = callee.object.callee;
-  const [value] = callee.object.arguments;
-  const isExpect = subject.type === "Identifier" && subject.name === "expect";
-  return isExpect && value !== undefined
-    ? rootReceiver(value, false)
-    : undefined;
+  const method = callee.property.name;
+  if (isIdentifier(callee.object, "assert")) {
+    return EQUALITY_ASSERTS.has(method) ? node.arguments[0] : undefined;
+  }
+  const subject = callee.object;
+  if (subject.type !== "CallExpression" || !isExpect(subject.callee)) {
+    return undefined;
+  }
+  return EQUALITY_MATCHERS.has(method) ? subject.arguments[0] : undefined;
+}
+
+function isExpect(node: Operand): boolean {
+  return (
+    isIdentifier(node, "expect") ||
+    (node.type === "MemberExpression" &&
+      !node.computed &&
+      isIdentifier(node.property, "soft") &&
+      isIdentifier(node.object, "expect"))
+  );
+}
+
+function isIdentifier(
+  node: Operand | Member["property"],
+  name: string,
+): boolean {
+  return node.type === "Identifier" && node.name === name;
 }
 
 function rootReceiver(node: Operand, hasField: boolean): string | undefined {
