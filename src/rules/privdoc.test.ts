@@ -113,7 +113,7 @@ ruleTester.run("privdoc", privdoc, {
       "const retries = 3;",
       "/** @satisfies {Config} */",
       "const config = {};",
-      "/** @template T */",
+      "/** @template K, V */",
       "function identity(value) {}",
       "/** @typedef {{ id: string }} Job */",
       "const jobs = [];",
