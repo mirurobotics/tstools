@@ -18,10 +18,38 @@ function error(name: string): { message: string } {
   };
 }
 
+function collectionError(name: string): { message: string } {
+  return {
+    message: `\`${name}\` is a mutable global collection; type it readonly or build it in a function`,
+  };
+}
+
+function staticError(name: string): { message: string } {
+  return {
+    message: `static \`${name}\` is a global variable; make it readonly or use a function instead`,
+  };
+}
+
 ruleTester.run("mutableglobal", mutableglobal, {
   valid: [
     "const LIMIT = 1;",
-    "export const cache = new Map<string, number>();",
+    "const NAMES: ReadonlySet<string> = new Set(['a']);",
+    "const LOOKUP: ReadonlyMap<string, number> = new Map();",
+    "const ITEMS: readonly string[] = ['a'];",
+    "const ITEMS: ReadonlyArray<string> = [];",
+    "const ITEMS = ['a'] as const;",
+    "const frozen = Object.freeze([1]);",
+    "const [first] = [1];",
+    "function run() { const seen = new Set(); }",
+    "declare const names: Set<string>;",
+    "class Counter { count = 0; }",
+    "class Limits { static readonly MAX = 3; }",
+    "class Names { static readonly ALL: ReadonlySet<string> = new Set(); }",
+    "declare class Ambient { static count: number; }",
+    {
+      code: "export class Store { static count: number; }",
+      filename: "types.d.ts",
+    },
     "function run() { let count = 0; }",
     "const run = () => { let count = 0; };",
     "class Counter { run() { let count = 0; } }",
@@ -36,6 +64,51 @@ ruleTester.run("mutableglobal", mutableglobal, {
     "namespace Store { function count() { let total = 0; } }",
   ],
   invalid: [
+    {
+      code: "export const cache = new Map<string, number>();",
+      errors: [collectionError("cache")],
+    },
+    { code: "const seen = new Set();", errors: [collectionError("seen")] },
+    { code: "const refs = new WeakMap();", errors: [collectionError("refs")] },
+    { code: "const refs = new WeakSet();", errors: [collectionError("refs")] },
+    { code: "const slots = new Array(3);", errors: [collectionError("slots")] },
+    { code: "const items = [1, 2];", errors: [collectionError("items")] },
+    {
+      code: "const items: string[] = [];",
+      errors: [collectionError("items")],
+    },
+    {
+      code: "const lookup: Map<string, number> = new Map();",
+      errors: [collectionError("lookup")],
+    },
+    {
+      code: "const first = [1], second = 2;",
+      errors: [{ ...collectionError("first"), line: 1, column: 7 }],
+    },
+    {
+      code: "namespace Store { export const items = []; }",
+      errors: [collectionError("items")],
+    },
+    {
+      code: "class Counter { static count = 0; }",
+      errors: [{ ...staticError("count"), line: 1, column: 24 }],
+    },
+    {
+      code: "class Counter { static #count = 0; }",
+      errors: [staticError("#count")],
+    },
+    {
+      code: "class Counter { static count: number; }",
+      errors: [staticError("count")],
+    },
+    {
+      code: "class Names { static readonly ALL = new Set(); }",
+      errors: [collectionError("ALL")],
+    },
+    {
+      code: "function make() { return class { static count = 0; }; }",
+      errors: [staticError("count")],
+    },
     { code: "let counter = 0;", errors: [error("counter")] },
     { code: "export let shared = 1;", errors: [error("shared")] },
     { code: "let pending;", errors: [error("pending")] },
