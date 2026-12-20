@@ -24,19 +24,22 @@ export const fieldassert: Rule.RuleModule = {
     },
   },
   create(context) {
-    const scopes: Map<string, Call[]>[] = [];
+    const receiverStack: Map<string, Call[]>[] = [];
     const enter = (): void => {
-      scopes.push(new Map());
+      receiverStack.push(new Map());
     };
     const exit = (): void => {
-      reportReceivers(context, scopes.pop() ?? new Map<string, Call[]>());
+      reportReceivers(
+        context,
+        receiverStack.pop() ?? new Map<string, Call[]>(),
+      );
     };
     return {
       Program: enter,
       ":function": enter,
       CallExpression: (node: Call): void => {
         const receiver = assertedReceiver(node);
-        const receivers = scopes.at(-1);
+        const receivers = receiverStack.at(-1);
         if (receiver !== undefined && receivers !== undefined) {
           receivers.set(receiver, [...(receivers.get(receiver) ?? []), node]);
         }
