@@ -1,7 +1,7 @@
-import { SourceCode, type AST, type Rule } from "eslint";
+import { type AST, type Rule, SourceCode } from "eslint";
 import tseslint from "typescript-eslint";
 
-import { commentRuns, type Comment } from "./comments.js";
+import { type Comment, commentRuns } from "./comments.js";
 
 type Statement = AST.Program["body"][number];
 
