@@ -203,7 +203,7 @@ describe("varname test files", () => {
   });
 
   it("should not match non-code files named like tests", () => {
-    const [message] = lint(TEST_CASE, "src/view.test.ts.snap");
-    expect(message?.message).toMatch(/no matching configuration/iu);
+    const messages = lint(TEST_CASE, "src/view.test.ts.snap");
+    expect(messages).toMatchObject([{ ruleId: null, severity: 1, line: 0 }]);
   });
 });

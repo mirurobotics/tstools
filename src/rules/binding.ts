@@ -37,10 +37,16 @@ export function isTypeWrapper<T extends { type: string }>(
 }
 
 export function isBuiltin(sourceCode: SourceCode, name: Identifier): boolean {
-  const reference = sourceCode
-    .getScope(name)
-    .references.find((candidate) => candidate.identifier === name);
-  return (reference?.resolved?.defs.length ?? 0) === 0;
+  return definitions(sourceCode, name).length === 0;
+}
+
+export function isImportedOrGlobal(
+  sourceCode: SourceCode,
+  name: Identifier,
+): boolean {
+  return definitions(sourceCode, name).every(
+    (definition) => definition.type === "ImportBinding",
+  );
 }
 
 export function isShorthandField(
@@ -69,4 +75,14 @@ function bindingParent(
   const ancestors = sourceCode.getAncestors(identifier);
   const parent = ancestors.at(-1);
   return parent?.type === "AssignmentPattern" ? ancestors.at(-2) : parent;
+}
+
+function definitions(
+  sourceCode: SourceCode,
+  name: Identifier,
+): Scope.Definition[] {
+  const reference = sourceCode
+    .getScope(name)
+    .references.find((candidate) => candidate.identifier === name);
+  return reference?.resolved?.defs ?? [];
 }
