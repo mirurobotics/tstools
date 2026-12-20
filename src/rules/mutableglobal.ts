@@ -1,4 +1,4 @@
-import type { Rule } from "eslint";
+import type { Rule, SourceCode } from "eslint";
 
 const GLOBAL_BLOCKS = new Set(["Program", "TSModuleDeclaration"]);
 
@@ -20,7 +20,10 @@ export const mutableglobal: Rule.RuleModule = {
         if (node.kind !== "let") {
           return;
         }
-        if (isAmbient(context, node) || !isGlobal(context, node)) {
+        if (
+          isAmbient(context.sourceCode, node) ||
+          !isGlobal(context.sourceCode, node)
+        ) {
           return;
         }
         for (const variable of context.sourceCode.getDeclaredVariables(node)) {
@@ -35,13 +38,13 @@ export const mutableglobal: Rule.RuleModule = {
   },
 };
 
-function isAmbient(context: Rule.RuleContext, node: Declaration): boolean {
-  return [...context.sourceCode.getAncestors(node), node].some(
+function isAmbient(sourceCode: SourceCode, node: Declaration): boolean {
+  return [...sourceCode.getAncestors(node), node].some(
     (ancestor) => "declare" in ancestor && ancestor.declare === true,
   );
 }
 
-function isGlobal(context: Rule.RuleContext, node: Declaration): boolean {
-  const { block } = context.sourceCode.getScope(node);
+function isGlobal(sourceCode: SourceCode, node: Declaration): boolean {
+  const { block } = sourceCode.getScope(node);
   return GLOBAL_BLOCKS.has(block.type);
 }
