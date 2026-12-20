@@ -2,6 +2,8 @@ import type { Scope, SourceCode } from "eslint";
 
 type Identifier = Scope.Definition["name"];
 type Node = Parameters<SourceCode["getAncestors"]>[0];
+type Member = Extract<Node, { type: "MemberExpression" }>;
+type Property = Extract<Node, { type: "Property" }>;
 
 const WRAPPER_TYPES = [
   "TSAsExpression",
@@ -39,6 +41,14 @@ export function isTypeWrapper<T extends { type: string }>(
   node: T | null | undefined,
 ): node is Extract<T, { type: TypeWrapperType }> {
   return TYPE_WRAPPERS.has(node?.type ?? "");
+}
+
+export function staticName(node: Member | Property): string | undefined {
+  const key = node.type === "MemberExpression" ? node.property : node.key;
+  if (node.computed || key.type !== "Identifier") {
+    return undefined;
+  }
+  return key.name;
 }
 
 export function isBuiltin(sourceCode: SourceCode, name: Identifier): boolean {

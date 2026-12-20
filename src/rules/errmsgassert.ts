@@ -1,15 +1,17 @@
 import type { Rule } from "eslint";
 
 import type { TypeWrapper } from "./binding.js";
-import { isTypeWrapper } from "./binding.js";
+import { isTypeWrapper, staticName } from "./binding.js";
 import { isAssert, isExpect } from "./expect.js";
 
 type Call = Extract<Rule.Node, { type: "CallExpression" }>;
 type Callee = Call["callee"];
 type Argument = Call["arguments"][number];
-type Key = Extract<Rule.Node, { type: "MemberExpression" }>["property"];
+type Member = Extract<Callee, { type: "MemberExpression" }>;
+type Key = Member["property"];
 type ObjectLiteral = Extract<Rule.Node, { type: "ObjectExpression" }>;
 type Entry = ObjectLiteral["properties"][number];
+type Property = Extract<Entry, { type: "Property" }>;
 type Operand = Argument | Callee | Key | TypeWrapper<Operand>;
 
 const THROW_MATCHERS = new Set(["toThrow", "toThrowError"]);
@@ -58,13 +60,13 @@ function messageTexts(node: Call): (Argument | Call)[] {
   if (isExpect(callee)) {
     return node.arguments.slice(0, 1).filter(isMessageRead);
   }
-  if (callee.type !== "MemberExpression" || callee.computed) {
+  if (callee.type !== "MemberExpression") {
     return [];
   }
-  if (callee.property.type !== "Identifier") {
+  const method = staticName(callee);
+  if (method === undefined) {
     return [];
   }
-  const method = callee.property.name;
   if (isExpectChain(callee.object)) {
     return matcherTexts(node, method);
   }
@@ -123,9 +125,7 @@ function isMessageRead(node: Operand): boolean {
     case "CallExpression":
       return isMessageRead(node.callee);
     case "MemberExpression":
-      return (
-        isMessageKey(node.property, node.computed) || isMessageRead(node.object)
-      );
+      return isMessageKey(node) || isMessageRead(node.object);
     default:
       return false;
   }
@@ -159,14 +159,12 @@ function isMessageEntry(entry: Entry): boolean {
   if (entry.type !== "Property") {
     return false;
   }
-  return isMessageKey(entry.key, entry.computed);
+  return isMessageKey(entry);
 }
 
-function isMessageKey(key: Key, computed: boolean): boolean {
-  if (!computed && key.type === "Identifier") {
-    return key.name === "message";
-  }
-  return isMessageString(key);
+function isMessageKey(node: Member | Property): boolean {
+  const key = node.type === "MemberExpression" ? node.property : node.key;
+  return staticName(node) === "message" || isMessageString(key);
 }
 
 function isMessageString(node: Argument | Key): boolean {
