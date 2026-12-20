@@ -1,10 +1,10 @@
 import type { AST, Rule, SourceCode } from "eslint";
 
 import {
+  type Comment,
   commentRuns,
   isDirective,
   isInBody,
-  type Comment,
 } from "./comments.js";
 
 const CLOSERS = new Set(["}", ")", "]"]);
