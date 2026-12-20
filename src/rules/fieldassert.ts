@@ -2,7 +2,7 @@ import type { Rule } from "eslint";
 
 import type { TypeWrapperType } from "./binding.js";
 import { isTypeWrapper } from "./binding.js";
-import { isExpect, isIdentifier } from "./expect.js";
+import { isExpect } from "./expect.js";
 
 type Call = Extract<Rule.Node, { type: "CallExpression" }>;
 type Operand = Call["arguments"][number] | Call["callee"] | TypeWrapper;
@@ -81,7 +81,7 @@ function assertedValue(node: Call): Operand | undefined {
     return undefined;
   }
   const method = callee.property.name;
-  if (isIdentifier(callee.object, "assert")) {
+  if (callee.object.type === "Identifier" && callee.object.name === "assert") {
     return EQUALITY_ASSERTS.has(method) ? node.arguments[0] : undefined;
   }
   const subject = callee.object;

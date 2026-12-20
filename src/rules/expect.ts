@@ -1,6 +1,7 @@
 import type { Rule } from "eslint";
 
 type Callee = Extract<Rule.Node, { type: "CallExpression" }>["callee"];
+type Member = Extract<Rule.Node, { type: "MemberExpression" }>;
 
 export function isExpect(node: Callee): boolean {
   return (
@@ -12,6 +13,9 @@ export function isExpect(node: Callee): boolean {
   );
 }
 
-export function isIdentifier(node: { type: string }, name: string): boolean {
-  return node.type === "Identifier" && "name" in node && node.name === name;
+function isIdentifier(
+  node: Callee | Member["property"],
+  name: string,
+): boolean {
+  return node.type === "Identifier" && node.name === name;
 }
