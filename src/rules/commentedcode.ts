@@ -63,12 +63,10 @@ function parse(text: string, filePath: string): SourceCode | undefined {
 }
 
 function isProgram(ast: unknown): ast is AST.Program {
-  return (
-    typeof ast === "object" &&
-    ast !== null &&
-    "type" in ast &&
-    ast.type === "Program"
-  );
+  if (typeof ast !== "object" || ast === null) {
+    return false;
+  }
+  return "type" in ast && ast.type === "Program";
 }
 
 function areCode(parsed: SourceCode, statements: Statement[]): boolean {
