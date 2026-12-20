@@ -38,10 +38,7 @@ export const fieldassert: Rule.RuleModule = {
       receiverStack.push(new Map());
     };
     const exit = (): void => {
-      reportReceivers(
-        context,
-        receiverStack.pop() ?? new Map<string, Tally>(),
-      );
+      reportReceivers(context, receiverStack.pop() ?? new Map<string, Tally>());
     };
     return {
       Program: enter,
