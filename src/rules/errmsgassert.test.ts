@@ -55,6 +55,8 @@ ruleTester.run("errmsgassert", errmsgassert, {
     "assert(err.code);",
     "assert(err.code === 1, err.message);",
     'import assert from "node:assert";\nassert.throws(run, RangeError, "x");',
+    'import assert from "node:assert/strict";\nassert.throws(run, RangeError, "x");',
+    'import assert from "assert";\nassert.throws(run, RangeError, "x");',
     'import assert from "node:assert";\nassert.throws(run, "should throw");',
     'import { assert } from "chai";\nassert.throws(run, RangeError);',
     'import assert from "node:assert";\nassert.doesNotThrow(run, "x");',
@@ -83,6 +85,7 @@ ruleTester.run("errmsgassert", errmsgassert, {
       20,
     ),
     invalid('assert.throws(run, "could not run");', 20),
+    invalid("assert.throws(run, /could not/u);", 20),
     invalid('assert.throws(run, RangeError, "could not run");', 32),
     invalid(
       'import assert from "node:assert";\nassert.rejects(run(), { message: "could not run" });',
