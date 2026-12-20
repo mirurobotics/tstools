@@ -77,6 +77,13 @@ ruleTester.run("privdoc", privdoc, {
   ],
   invalid: [
     {
+      code: source(
+        "/** @extends Base<T> The base queue. */",
+        "class Queue extends Base {}",
+      ),
+      errors: [outsideApi(1)],
+    },
+    {
       code: source("/** @returns The job id. */", "function run() {}"),
       errors: [outsideApi(1)],
     },

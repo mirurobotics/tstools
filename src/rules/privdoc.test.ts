@@ -238,6 +238,17 @@ ruleTester.run("privdoc", privdoc, {
     },
     {
       code: source(
+        "/** Latest. */",
+        "let job;",
+        "export const latest = (job = next);",
+        "/** Step size. */",
+        "const step = 2;",
+        "export const total = (count += step);",
+      ),
+      errors: [outsideApi(1), outsideApi(4)],
+    },
+    {
+      code: source(
         "/** Internal key. */",
         "const secret = Symbol();",
         "export const api = { [secret]: true };",

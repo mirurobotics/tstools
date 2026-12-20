@@ -58,6 +58,7 @@ const PASS_THROUGH_TYPES = new Set([
   "SpreadElement",
 ]);
 const SEPARATORS = new Set([",", ";"]);
+const VALUE_OPERATORS = new Set(["&&=", "=", "??=", "||="]);
 const TYPE_TAG =
   /^[\s*]*(?:@(?:enum|overload|returns?|satisfies|this|type)|@(?:augments|extends|implements)(?:\s+[\w$.]+(?:<[\w$.,\s<>[\]|&]*>)?)?|@(?:arg|argument|callback|param|prop|property|template|typedef)\s+(?:\[[\w$.]+(?:=.*)?\]|[\w$.]+)(?:\s*,\s*[\w$.]+)*|@import\b.*\bfrom\s+["'][^"']*["'])?\s*$/u;
 const TYPE_EXPRESSION = /\{(?!@)[^{}]*\}/gu;
@@ -185,7 +186,7 @@ function isWrapping(parent: Rule.Node, node: Rule.Node): boolean {
     return parent.test !== node;
   }
   if (parent.type === "AssignmentExpression") {
-    return parent.right === node;
+    return parent.right === node && VALUE_OPERATORS.has(parent.operator);
   }
   if (parent.type === "SequenceExpression") {
     return parent.expressions.at(-1) === node;
