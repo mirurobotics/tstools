@@ -2,9 +2,9 @@ import type { Rule } from "eslint";
 
 import type { TypeWrapperType } from "./binding.js";
 import { isTypeWrapper } from "./binding.js";
+import { isExpect, isIdentifier } from "./expect.js";
 
 type Call = Extract<Rule.Node, { type: "CallExpression" }>;
-type Member = Extract<Rule.Node, { type: "MemberExpression" }>;
 type Operand = Call["arguments"][number] | Call["callee"] | TypeWrapper;
 
 interface TypeWrapper {
@@ -89,23 +89,6 @@ function assertedValue(node: Call): Operand | undefined {
     return undefined;
   }
   return EQUALITY_MATCHERS.has(method) ? subject.arguments[0] : undefined;
-}
-
-function isExpect(node: Operand): boolean {
-  return (
-    isIdentifier(node, "expect") ||
-    (node.type === "MemberExpression" &&
-      !node.computed &&
-      isIdentifier(node.property, "soft") &&
-      isIdentifier(node.object, "expect"))
-  );
-}
-
-function isIdentifier(
-  node: Operand | Member["property"],
-  name: string,
-): boolean {
-  return node.type === "Identifier" && node.name === name;
 }
 
 function rootReceiver(node: Operand, hasField: boolean): string | undefined {
