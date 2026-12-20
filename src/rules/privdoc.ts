@@ -4,7 +4,6 @@ import {
   isDeclarationFile,
   isInAmbientContext,
   isRuleNode,
-  isTypeWrapper,
 } from "./binding.js";
 import {
   type Comment,
@@ -14,6 +13,7 @@ import {
 } from "./comments.js";
 import { isExportsMember } from "./commonjs.js";
 import { isTypeAnnotation } from "./jsdoc.js";
+import { isTypeWrapper } from "./nodeshape.js";
 
 type Assignment = Extract<Rule.Node, { type: "AssignmentExpression" }>;
 type Declarator = Extract<Rule.Node, { type: "VariableDeclarator" }>;

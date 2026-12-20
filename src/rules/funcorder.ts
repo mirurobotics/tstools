@@ -1,6 +1,5 @@
 import type { Rule, Scope, SourceCode } from "eslint";
 
-import { isTypeWrapper, propertyKey } from "./binding.js";
 import type {
   ClassMember,
   Definition,
@@ -9,6 +8,7 @@ import type {
   Method,
 } from "./callgraph.js";
 import { misplaced } from "./callgraph.js";
+import { isTypeWrapper, propertyKey } from "./nodeshape.js";
 
 type MemberNode = Extract<Rule.Node, { type: "MemberExpression" }>;
 

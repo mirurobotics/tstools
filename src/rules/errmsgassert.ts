@@ -1,15 +1,10 @@
 import type { Rule, SourceCode } from "eslint";
 
-import type { TypeWrapper } from "./binding.js";
-import {
-  identifierKeyName,
-  importSource,
-  isBuiltin,
-  isTypeWrapper,
-  propertyKey,
-} from "./binding.js";
+import { importSource, isBuiltin } from "./binding.js";
 import { isErrorClass } from "./errorclass.js";
 import { EQUALITY_MATCHERS, isAssert, isExpect } from "./expect.js";
+import type { TypeWrapper } from "./nodeshape.js";
+import { identifierKeyName, isTypeWrapper, propertyKey } from "./nodeshape.js";
 
 type Call = Extract<Rule.Node, { type: "CallExpression" }>;
 type Callee = Call["callee"];

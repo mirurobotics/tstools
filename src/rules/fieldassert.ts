@@ -1,8 +1,8 @@
 import type { Rule } from "eslint";
 
-import type { TypeWrapper } from "./binding.js";
-import { identifierKeyName, isTypeWrapper } from "./binding.js";
 import { EQUALITY_MATCHERS, isAssert, isExpect } from "./expect.js";
+import type { TypeWrapper } from "./nodeshape.js";
+import { identifierKeyName, isTypeWrapper } from "./nodeshape.js";
 
 type Call = Extract<Rule.Node, { type: "CallExpression" }>;
 type Operand =

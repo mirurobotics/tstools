@@ -6,8 +6,8 @@ import {
   isDeclarationFile,
   isInAmbientContext,
   isModuleScope,
-  isTypeWrapper,
 } from "./binding.js";
+import { isTypeWrapper } from "./nodeshape.js";
 
 const COLLECTIONS = new Set(["Array", "Map", "Set", "WeakMap", "WeakSet"]);
 const CALLABLE_COLLECTIONS = new Set(["Array"]);

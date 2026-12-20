@@ -1,7 +1,7 @@
 import type { AST, Rule, SourceCode } from "eslint";
 
-import type { TypeWrapper } from "./binding.js";
-import { isTypeWrapper } from "./binding.js";
+import type { TypeWrapper } from "./nodeshape.js";
+import { isTypeWrapper } from "./nodeshape.js";
 
 type OperationType = "BinaryExpression" | "LogicalExpression";
 type Operation = Extract<Rule.Node, { type: OperationType }>;
