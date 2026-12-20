@@ -42,6 +42,7 @@ const SIBILANT_ENDINGS = ["s", "x", "z", "ch", "sh"];
 const MIN_STEM_CHARS = 4;
 const LEADING_STARS = /^[ \t]*\*?/gmu;
 const QUOTE = /["`]/u;
+const JSDOC_TAG = /(?:^|[\s{])@\p{L}/u;
 const EDGE_PUNCTUATION = /^[.,;:!?]+|[.,;:!?]+$/gu;
 const NON_WORD = /[^\p{L}\p{N}_]+/u;
 const WORD_CHAR = /^[\p{L}\p{N}_]$/u;
@@ -148,7 +149,7 @@ function docComment(
 
 function restates(name: string, doc: Comment): boolean {
   const text = proseText(doc).toLowerCase();
-  if (hasSymbols(text)) {
+  if (JSDOC_TAG.test(text) || hasSymbols(text)) {
     return false;
   }
   const words = text.split(NON_WORD).filter((word) => word !== "");

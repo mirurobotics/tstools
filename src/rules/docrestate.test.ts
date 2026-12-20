@@ -38,6 +38,8 @@ ruleTester.run("docrestate", docrestate, {
     "/** Plus returns +. */ function plus() {}",
     "/** Empty returns []. */ function empty() {}",
     "/** Returns the string. */ function str() {}",
+    "/** @type {Config} */ const config = load();",
+    "/** @returns {Client} */ function client() {}",
     "/** The card. */ const car = 1;",
     "/** The user. */ const use = 1;",
     "/** The size. */ const size = 1, max = 2;",
