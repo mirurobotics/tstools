@@ -153,11 +153,15 @@ function functionName(node: FunctionNode): string | undefined {
     return "name" in parent.id ? parent.id.name : undefined;
   }
   if (
-    parent.type === "MethodDefinition" ||
-    parent.type === "Property" ||
-    parent.type === "PropertyDefinition"
+    parent.type !== "MethodDefinition" &&
+    parent.type !== "Property" &&
+    parent.type !== "PropertyDefinition"
   ) {
-    return "name" in parent.key ? parent.key.name : undefined;
+    return undefined;
   }
-  return undefined;
+  if (parent.computed || !("name" in parent.key)) {
+    return undefined;
+  }
+  const prefix = parent.key.type === "PrivateIdentifier" ? "#" : "";
+  return `${prefix}${parent.key.name}`;
 }

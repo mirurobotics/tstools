@@ -91,6 +91,24 @@ ruleTester.run("funclen", funclen, {
       errors: [{ message: "function `run` is 31 lines (limit 30)" }],
     },
     {
+      code: source("class Job {", "  #run() {", statements(31), "  }", "}"),
+      errors: [{ message: "function `#run` is 31 lines (limit 30)" }],
+    },
+    {
+      code: source(
+        "class Job {",
+        "  handle = () => {",
+        statements(31),
+        "  };",
+        "}",
+      ),
+      errors: [{ message: "function `handle` is 31 lines (limit 30)" }],
+    },
+    {
+      code: source("call({", "  [key]() {", statements(31), "  },", "});"),
+      errors: [{ message: "function is 31 lines (limit 30)" }],
+    },
+    {
       code: source("call(function () {", statements(31), "});"),
       errors: [{ message: "function is 31 lines (limit 30)" }],
     },
