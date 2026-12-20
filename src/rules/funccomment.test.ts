@@ -34,6 +34,10 @@ ruleTester.run("funccomment", funccomment, {
       "  /* eslint-enable no-console */",
       '  /* eslint no-console: "off" */',
       "  /* global window */",
+      "  /* globals document */",
+      "  /* exported untyped */",
+      "  /* eslint-disable no-console */",
+      "  call(0); // eslint-disable-line no-console",
       "  // @ts-expect-error untyped",
       "  call(1);",
       "  /** @ts-expect-error untyped */",
@@ -147,6 +151,10 @@ ruleTester.run("funccomment", funccomment, {
         "  call();",
         "}",
       ),
+      errors: [{ messageId: "inBody", line: 2 }],
+    },
+    {
+      code: source("function run() {", "  // global window", "  call();", "}"),
       errors: [{ messageId: "inBody", line: 2 }],
     },
     {
