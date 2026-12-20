@@ -42,6 +42,8 @@ ruleTester.run("errmsgassert", errmsgassert, {
     "assert.equal(err.code, 1, err.message);",
     "assert.fail(err.message);",
     'helper.toThrow("could not run");',
+    'expect(err).toHaveProperty("message");',
+    'expect(err).toHaveProperty("code", "E_RUN");',
     'expect.extend(matchers).toThrow("could not run");',
     "assert.ok(err.code);",
     "check.equal(err.message, 1);",
@@ -71,6 +73,11 @@ ruleTester.run("errmsgassert", errmsgassert, {
     invalid('expect(run).toThrow(new Error("could not run"));', 21),
     invalid('assert.equal("could not run", err.message);', 30),
     invalid("assert.ok(err.message);", 11),
+    invalid('expect(err.message as string).toBe("x");', 8),
+    invalid('expect(err.message!).toBe("x");', 8),
+    invalid('expect(err.message.includes("could")).toBe(true);', 8),
+    invalid('expect(err).toHaveProperty("message", "x");', 1),
+    invalid('await expect(run()).rejects.toMatchObject({ message: "x" });', 43),
   ],
 });
 
