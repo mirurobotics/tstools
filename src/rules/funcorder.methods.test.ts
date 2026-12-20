@@ -268,5 +268,29 @@ ruleTester.run("funcorder", funcorder, {
         },
       ],
     },
+    {
+      code: source(
+        "class Job {",
+        "  step() {}",
+        "  stop() {}",
+        "  run() {",
+        "    this.step!();",
+        "    return typeof this.stop;",
+        "  }",
+        "}",
+      ),
+      errors: [
+        {
+          message:
+            "function `Job.step` should be below its last caller `Job.run`",
+          line: 2,
+        },
+        {
+          message:
+            "function `Job.stop` should be below its last caller `Job.run`",
+          line: 3,
+        },
+      ],
+    },
   ],
 });
