@@ -9,7 +9,7 @@ type ClassNode = Extract<Rule.Node, { type: "ClassDeclaration" }>;
 
 export interface FreeFunction {
   kind: "function";
-  key: string;
+  name: string;
   declaration: Rule.Node;
   node: FunctionNode;
   callees: Set<Definition>;

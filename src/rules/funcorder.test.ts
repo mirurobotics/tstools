@@ -52,6 +52,21 @@ ruleTester.run("funcorder", funcorder, {
       "  handler = () => 2;",
       "}",
     ),
+    source(
+      "function helper() {}",
+      "function main(run: typeof helper, name: typeof helper.name) {}",
+    ),
+    source(
+      "function a() {",
+      "  b();",
+      "}",
+      "function b() {",
+      "  c();",
+      "}",
+      "function c() {",
+      "  a();",
+      "}",
+    ),
   ],
   invalid: [
     {
@@ -162,6 +177,36 @@ ruleTester.run("funcorder", funcorder, {
       errors: [
         {
           message: "function `helper` should be below its last caller `main`",
+          line: 1,
+        },
+      ],
+    },
+    {
+      code: source(
+        "function helper() {}",
+        "export default function () {",
+        "  helper();",
+        "}",
+      ),
+      errors: [
+        {
+          message:
+            "function `helper` should be below its last caller `default`",
+          line: 1,
+        },
+      ],
+    },
+    {
+      code: source(
+        "const helper = () => 1;",
+        "export default () => {",
+        "  helper();",
+        "};",
+      ),
+      errors: [
+        {
+          message:
+            "function `helper` should be below its last caller `default`",
           line: 1,
         },
       ],
