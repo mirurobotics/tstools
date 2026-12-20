@@ -159,6 +159,15 @@ ruleTester.run("privdoc", privdoc, {
     },
     {
       code: source(
+        "class Impl implements Job {",
+        "  /** {@inheritDoc Job.run} */",
+        "  run() {}",
+        "}",
+      ),
+      errors: [outsideApi(2)],
+    },
+    {
+      code: source(
         "interface Job {",
         "  // The job id.",
         "  id: string;",

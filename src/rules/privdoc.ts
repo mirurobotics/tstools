@@ -53,7 +53,7 @@ const EXPORT_PARENTS = new Set([
 const COLLECTION_TYPES = new Set(["ArrayExpression", "ObjectExpression"]);
 const SEPARATORS = new Set([",", ";"]);
 const TYPE_TAG = /^[\s*]*(?:@(?:import|satisfies|template|type|typedef)\b|$)/u;
-const TYPE_EXPRESSION = /\{[^{}]*\}/gu;
+const TYPE_EXPRESSION = /\{(?!@)[^{}]*\}/gu;
 
 export const privdoc: Rule.RuleModule = {
   meta: {
