@@ -1,23 +1,23 @@
 import type { Rule } from "eslint";
 
-const GLOBAL_SCOPES = new Set(["global", "module", "tsModule"]);
+const GLOBAL_BLOCKS = new Set(["Program", "TSModuleDeclaration"]);
 
 type Declaration = Extract<Rule.Node, { type: "VariableDeclaration" }>;
 
 export const mutableglobal: Rule.RuleModule = {
   meta: {
     type: "suggestion",
-    docs: { description: "Disallow module-level `let` and `var`" },
+    docs: { description: "Disallow module-level `let`" },
     schema: [],
     messages: {
       mutableGlobal:
-        "`{{kind}}` `{{name}}` is a global variable; use a const or a function instead",
+        "`let` `{{name}}` is a global variable; use a const or a function instead",
     },
   },
   create(context) {
     return {
       VariableDeclaration: (node: Declaration): void => {
-        if (node.kind !== "let" && node.kind !== "var") {
+        if (node.kind !== "let") {
           return;
         }
         if (isAmbient(context, node) || !isGlobal(context, node)) {
@@ -27,7 +27,7 @@ export const mutableglobal: Rule.RuleModule = {
           context.report({
             node: variable.identifiers[0],
             messageId: "mutableGlobal",
-            data: { kind: node.kind, name: variable.name },
+            data: { name: variable.name },
           });
         }
       },
@@ -42,7 +42,6 @@ function isAmbient(context: Rule.RuleContext, node: Declaration): boolean {
 }
 
 function isGlobal(context: Rule.RuleContext, node: Declaration): boolean {
-  const scope = context.sourceCode.getScope(node);
-  const owner = node.kind === "var" ? scope.variableScope : scope;
-  return GLOBAL_SCOPES.has(owner.type);
+  const { block } = context.sourceCode.getScope(node);
+  return GLOBAL_BLOCKS.has(block.type);
 }
