@@ -41,6 +41,8 @@ ruleTester.run("funclen", funclen, {
     ),
     source('describe("suite", () => {', statements(31), "});"),
     source('describe.skip("suite", function () {', statements(31), "});"),
+    source('describe.each([1])("suite %i", () => {', statements(31), "});"),
+    source('describe.skipIf(true)("suite", () => {', statements(31), "});"),
   ],
   invalid: [
     {

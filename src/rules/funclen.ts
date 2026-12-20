@@ -100,13 +100,17 @@ function checkFunction(
 }
 
 function isDescribeCallback(node: FunctionNode): boolean {
-  const { parent } = node;
-  if (parent.type !== "CallExpression") {
+  if (node.parent.type !== "CallExpression") {
     return false;
   }
-  const { callee } = parent;
-  const target = callee.type === "MemberExpression" ? callee.object : callee;
-  return target.type === "Identifier" && target.name === "describe";
+  let callee = node.parent.callee;
+  while (
+    callee.type === "CallExpression" ||
+    callee.type === "MemberExpression"
+  ) {
+    callee = callee.type === "CallExpression" ? callee.callee : callee.object;
+  }
+  return callee.type === "Identifier" && callee.name === "describe";
 }
 
 function countBodyLines(
