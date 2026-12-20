@@ -5,6 +5,7 @@ import { isDescribeCallback } from "./describe.js";
 export type Comment = ReturnType<SourceCode["getAllComments"]>[number];
 
 type Block = Extract<Rule.Node, { type: "BlockStatement" }>;
+type RangeNode = ReturnType<SourceCode["getNodeByRangeIndex"]>;
 
 const FUNCTION_TYPES = new Set([
   "ArrowFunctionExpression",
@@ -77,9 +78,13 @@ export function isDirective(comment: Comment): boolean {
 
 export function isInBody(sourceCode: SourceCode, comment: Comment): boolean {
   const [start] = sourceCode.getRange(comment);
-  const node = sourceCode.getNodeByRangeIndex(start) as Rule.Node | null;
-  const body = enclosingBody(node);
+  const node = sourceCode.getNodeByRangeIndex(start);
+  const body = isRuleNode(node) ? enclosingBody(node) : null;
   return body !== null && !isDescribeCallback(body.parent);
+}
+
+function isRuleNode(node: RangeNode): node is Rule.Node {
+  return node !== null && "parent" in node;
 }
 
 function enclosingBody(node: Rule.Node | null): Block | null {
