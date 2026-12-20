@@ -110,10 +110,10 @@ function commentTexts(comment: Comment): string[] {
     : comment.value.split(LINE_BREAK);
 }
 
-function unlinkedMarkers(run: CommentLine[]): Marker[] {
+function unlinkedMarkers(lines: CommentLine[]): Marker[] {
   const unlinked: Marker[] = [];
   let open: Marker | undefined;
-  for (const { loc, text } of run) {
+  for (const { loc, text } of lines) {
     const name = markerName(text);
     if (open !== undefined && (name !== undefined || text === "")) {
       unlinked.push(open);
