@@ -31,7 +31,7 @@ export function runTsc(): boolean {
   return runTool(tsc, ["--noEmit"]);
 }
 
-function prettierTargets(paths: string[]): string[] {
+function prettierTargets(paths: readonly string[]): string[] {
   return paths.map((path) =>
     statSync(path, { throwIfNoEntry: false })?.isDirectory()
       ? `${path}/${CODE_GLOB}`

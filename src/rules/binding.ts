@@ -3,7 +3,10 @@ import type { Scope, SourceCode } from "eslint";
 type Identifier = Scope.Definition["name"];
 type Node = Parameters<SourceCode["getAncestors"]>[0];
 
-const MODULE_BLOCKS = new Set<string>(["Program", "TSModuleDeclaration"]);
+const MODULE_BLOCKS: ReadonlySet<string> = new Set([
+  "Program",
+  "TSModuleDeclaration",
+]);
 const DECLARATION_FILE = /\.d\.[cm]?ts$/;
 
 export function isDeclarationFile(filename: string): boolean {

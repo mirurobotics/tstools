@@ -27,7 +27,7 @@ function tooShort(
 
 const TEST_CASE = source("function run() {", "  let tc = 1;", "}");
 
-const TEST_FILES = [
+const TEST_FILES: readonly string[] = [
   "src/rules/varname.test.ts",
   "src/view.spec.tsx",
   "src/cli.test.mjs",
@@ -35,7 +35,7 @@ const TEST_FILES = [
   "src/__tests__/lib.ts",
 ];
 
-const NON_TEST_FILES = [
+const NON_TEST_FILES: readonly string[] = [
   "src/lib.ts",
   "src/contests/lib.ts",
   "src/test.ts",

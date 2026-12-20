@@ -8,7 +8,7 @@ export default defineConfig(
   globalIgnores(["dist/", "coverage/"]),
   js.configs.recommended,
   tseslint.configs.recommended,
-  miruConfig,
+  ...miruConfig,
   {
     rules: {
       "max-lines": [
