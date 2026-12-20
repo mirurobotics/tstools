@@ -1,5 +1,6 @@
 import type { Linter } from "eslint";
 
+import { doclen } from "./doclen.js";
 import { errfmt } from "./errfmt.js";
 import { fieldassert } from "./fieldassert.js";
 import { funccomment } from "./funccomment.js";
@@ -12,6 +13,7 @@ import { todoissue } from "./todoissue.js";
 import { varname } from "./varname.js";
 
 const rules = {
+  doclen,
   errfmt,
   fieldassert,
   funccomment,
