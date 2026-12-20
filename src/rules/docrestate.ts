@@ -131,7 +131,8 @@ function docComment(
   sourceCode: SourceCode,
   node: Rule.Node,
 ): Comment | undefined {
-  const target = EXPORTS.has(node.parent.type) ? node.parent : node;
+  const { parent } = node;
+  const target = parent !== null && EXPORTS.has(parent.type) ? parent : node;
   return sourceCode.getCommentsBefore(target).filter(isDoc).at(-1);
 }
 
