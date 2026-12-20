@@ -3,10 +3,11 @@ import type { Rule } from "eslint";
 type Callee = Extract<Rule.Node, { type: "CallExpression" }>["callee"];
 
 export function isDescribeCallback(node: Rule.Node): boolean {
-  if (node.parent.type !== "CallExpression") {
+  const { parent } = node;
+  if (parent?.type !== "CallExpression") {
     return false;
   }
-  const callee = rootCallee(node.parent.callee);
+  const callee = rootCallee(parent.callee);
   return callee.type === "Identifier" && callee.name === "describe";
 }
 
