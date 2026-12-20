@@ -47,7 +47,6 @@ const PUNCTUATION_ONLY = /^[.,;:!?]*$/u;
 const NON_WORD = /[^\p{L}\p{N}_]+/u;
 const WORD_CHAR = /^[\p{L}\p{N}_]$/u;
 const SEPARATORS = new Set(["_", "$"]);
-const EDGE_SEPARATORS = /^[_$]+|[_$]+$/gu;
 const LOWER = /^\p{Ll}$/u;
 const UPPER = /^\p{Lu}$/u;
 const DIGIT = /^\p{N}$/u;
@@ -200,9 +199,8 @@ function splitName(name: string): string[] {
       continue;
     }
     const piece = chars.slice(start, index).join("");
-    const word = piece.replace(EDGE_SEPARATORS, "").toLowerCase();
-    if (word !== "") {
-      words.push(word);
+    if (!SEPARATORS.has(piece)) {
+      words.push(piece.toLowerCase());
     }
     start = index;
   }

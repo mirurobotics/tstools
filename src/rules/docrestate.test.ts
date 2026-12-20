@@ -40,6 +40,8 @@ ruleTester.run("docrestate", docrestate, {
     "/** Returns the string. */ function str() {}",
     "/** @type {Config} */ const config = load();",
     "/** @returns {Client} */ function client() {}",
+    "/** The client.\n * @class\n */ class Client {}",
+    "/** The {@link link}. */ const link = 1;",
     "/** The card. */ const car = 1;",
     "/** The user. */ const use = 1;",
     "/** The size. */ const size = 1, max = 2;",
@@ -98,6 +100,7 @@ ruleTester.run("docrestate", docrestate, {
     flagged("/** Used. */ function use() {}", "use"),
     flagged("/** Loaded. */ function load() {}", "load"),
     flagged("/** The user. */ const user$ = 1;", "user$"),
+    flagged("/** The user id. */ const user$id = 1;", "user$id"),
     flagged("/** The s's s's. */ const s = 1;", "s"),
     {
       code: "/** Runs. */ declare function run(): void;",
