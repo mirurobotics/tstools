@@ -46,11 +46,11 @@ export const privdoc: Rule.RuleModule = {
   meta: {
     type: "suggestion",
     docs: {
-      description: "Disallow comments on declarations that are not exported",
+      description: "Disallow comments on declarations outside the exported API",
     },
     schema: [],
     messages: {
-      notExported:
+      outsideApi:
         "comment on a declaration outside the exported API; only the exported API may be documented",
     },
   },
@@ -121,7 +121,7 @@ function report(context: Rule.RuleContext, node: Rule.Node): void {
     if (comment !== undefined) {
       context.report({
         loc: sourceCode.getLoc(comment),
-        messageId: "notExported",
+        messageId: "outsideApi",
       });
     }
   }

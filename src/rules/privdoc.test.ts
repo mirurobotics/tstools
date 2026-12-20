@@ -12,8 +12,8 @@ const ruleTester = new RuleTester({
   languageOptions: { parser: tseslint.parser },
 });
 
-function notExported(line: number): RuleTester.TestCaseError {
-  return { messageId: "notExported", line };
+function outsideApi(line: number): RuleTester.TestCaseError {
+  return { messageId: "outsideApi", line };
 }
 
 function source(...lines: string[]): string {
@@ -122,7 +122,7 @@ ruleTester.run("privdoc", privdoc, {
   invalid: [
     {
       code: source("/**", " * Runs the job.", " */", "function run() {}"),
-      errors: [{ ...notExported(1), column: 1, endLine: 3 }],
+      errors: [{ ...outsideApi(1), column: 1, endLine: 3 }],
     },
     {
       code: source(
@@ -130,7 +130,7 @@ ruleTester.run("privdoc", privdoc, {
         "// Retries on failure.",
         "function run() {}",
       ),
-      errors: [notExported(1)],
+      errors: [outsideApi(1)],
     },
     {
       code: source(
@@ -138,15 +138,15 @@ ruleTester.run("privdoc", privdoc, {
         "// Logs the job.",
         "function log() {}",
       ),
-      errors: [notExported(2)],
+      errors: [outsideApi(2)],
     },
     {
       code: "const retries = 3; // attempts",
-      errors: [{ ...notExported(1), column: 20 }],
+      errors: [{ ...outsideApi(1), column: 20 }],
     },
     {
       code: source("type Id = string; /* uuid */", "const id = 1;"),
-      errors: [notExported(1)],
+      errors: [outsideApi(1)],
     },
     {
       code: source(
@@ -162,11 +162,11 @@ ruleTester.run("privdoc", privdoc, {
         "  };",
         "}",
       ),
-      errors: [notExported(2), notExported(4), notExported(6), notExported(8)],
+      errors: [outsideApi(2), outsideApi(4), outsideApi(6), outsideApi(8)],
     },
     {
       code: source("class Job {", "  /** Runs the job. */", "  run() {}", "}"),
-      errors: [notExported(2)],
+      errors: [outsideApi(2)],
     },
     {
       code: source(
@@ -176,11 +176,11 @@ ruleTester.run("privdoc", privdoc, {
         "  name: string; // label",
         "}",
       ),
-      errors: [notExported(2), notExported(4)],
+      errors: [outsideApi(2), outsideApi(4)],
     },
     {
       code: source("enum Color {", "  Red, // warm", "  Blue,", "}"),
-      errors: [notExported(2)],
+      errors: [outsideApi(2)],
     },
     {
       code: source(
@@ -189,7 +189,7 @@ ruleTester.run("privdoc", privdoc, {
         "  timeout: number;",
         "}) {}",
       ),
-      errors: [notExported(2)],
+      errors: [outsideApi(2)],
     },
     {
       code: source(
@@ -198,7 +198,7 @@ ruleTester.run("privdoc", privdoc, {
         "  export function run() {}",
         "}",
       ),
-      errors: [notExported(2)],
+      errors: [outsideApi(2)],
     },
     {
       code: source(
@@ -206,7 +206,7 @@ ruleTester.run("privdoc", privdoc, {
         "/** Seconds. */",
         "let timeout = 5;",
       ),
-      errors: [notExported(2)],
+      errors: [outsideApi(2)],
     },
     {
       code: source(
@@ -214,7 +214,7 @@ ruleTester.run("privdoc", privdoc, {
         "function run() {}",
         "function stop() {} // halts",
       ),
-      errors: [notExported(3)],
+      errors: [outsideApi(3)],
     },
   ],
 });
