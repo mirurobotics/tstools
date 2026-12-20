@@ -31,6 +31,7 @@ const TEST_FILES = [
   "src/rules/varname.test.ts",
   "src/view.spec.tsx",
   "src/cli.test.mjs",
+  "test/api.ts",
   "tests/run.ts",
   "src/__tests__/lib.ts",
 ];
