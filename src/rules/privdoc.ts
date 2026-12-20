@@ -50,7 +50,11 @@ const EXPORT_PARENTS = new Set([
   "ExportSpecifier",
   "TSExportAssignment",
 ]);
-const COLLECTION_TYPES = new Set(["ArrayExpression", "ObjectExpression"]);
+const COLLECTION_TYPES = new Set([
+  "ArrayExpression",
+  "ObjectExpression",
+  "SpreadElement",
+]);
 const SEPARATORS = new Set([",", ";"]);
 const TYPE_TAG = /^[\s*]*(?:@(?:import|satisfies|template|type|typedef)\b|$)/u;
 const TYPE_EXPRESSION = /\{(?!@)[^{}]*\}/gu;

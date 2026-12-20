@@ -129,6 +129,12 @@ ruleTester.run("privdoc", privdoc, {
       "function run() {}",
       "export const jobs = [run];",
     ),
+    source(
+      "/** Runs the job. */",
+      "function run() {}",
+      "const jobs = { run };",
+      "export const api = { ...jobs };",
+    ),
   ],
   invalid: [
     {
