@@ -10,6 +10,8 @@ type Callee = Call["callee"];
 type Identifier = Extract<Callee, { type: "Identifier" }>;
 type Argument = Call["arguments"][number];
 type Key = Extract<Rule.Node, { type: "MemberExpression" }>["property"];
+type ObjectLiteral = Extract<Rule.Node, { type: "ObjectExpression" }>;
+type Entry = ObjectLiteral["properties"][number];
 type Operand = Argument | Callee | Key | TypeWrapper;
 
 interface TypeWrapper {
@@ -70,11 +72,10 @@ function messageTexts(node: Call, sourceCode: SourceCode): (Argument | Call)[] {
   if (isExpect(callee) || isAssert(callee)) {
     return node.arguments.slice(0, 1).filter(isMessageRead);
   }
-  if (
-    callee.type !== "MemberExpression" ||
-    callee.computed ||
-    callee.property.type !== "Identifier"
-  ) {
+  if (callee.type !== "MemberExpression" || callee.computed) {
+    return [];
+  }
+  if (callee.property.type !== "Identifier") {
     return [];
   }
   const method = callee.property.name;
@@ -84,13 +85,12 @@ function messageTexts(node: Call, sourceCode: SourceCode): (Argument | Call)[] {
   if (!isAssert(callee.object)) {
     return [];
   }
-  if (
-    CHAI_THROW_ASSERTS.has(method) &&
-    isChaiAssert(sourceCode, callee.object)
-  ) {
-    return chaiThrowTexts(node);
+  if (!CHAI_THROW_ASSERTS.has(method)) {
+    return assertTexts(node, method);
   }
-  return assertTexts(node, method);
+  return isChaiAssert(sourceCode, callee.object)
+    ? chaiThrowTexts(node)
+    : assertTexts(node, method);
 }
 
 function isExpectChain(node: Callee): boolean {
@@ -128,10 +128,10 @@ function isMessageProperty(node: Call): boolean {
 }
 
 function isChaiAssert(sourceCode: SourceCode, assert: Identifier): boolean {
-  return (
-    isBuiltin(sourceCode, assert) ||
-    CHAI_MODULES.has(importSource(sourceCode, assert) ?? "")
-  );
+  if (isBuiltin(sourceCode, assert)) {
+    return true;
+  }
+  return CHAI_MODULES.has(importSource(sourceCode, assert) ?? "");
 }
 
 function assertTexts(node: Call, method: string): Argument[] {
@@ -189,11 +189,10 @@ function isTextMatcher(node: Argument): boolean {
 }
 
 function isText(node: Argument): boolean {
-  return (
-    (node.type === "Literal" &&
-      (typeof node.value === "string" || "regex" in node)) ||
-    node.type === "TemplateLiteral"
-  );
+  if (node.type === "Literal") {
+    return typeof node.value === "string" || "regex" in node;
+  }
+  return node.type === "TemplateLiteral";
 }
 
 function isMessageMatcher(node: Argument): boolean {
@@ -201,30 +200,31 @@ function isMessageMatcher(node: Argument): boolean {
 }
 
 function isErrorValue(node: Argument): boolean {
-  return (
-    hasMessageKey(node) ||
-    (node.type === "NewExpression" &&
-      node.arguments.length > 0 &&
-      isErrorClass(node.callee))
-  );
+  if (node.type !== "NewExpression") {
+    return hasMessageKey(node);
+  }
+  return node.arguments.length > 0 && isErrorClass(node.callee);
 }
 
 function hasMessageKey(node: Argument): boolean {
-  return (
-    node.type === "ObjectExpression" &&
-    node.properties.some(
-      (property) =>
-        property.type === "Property" &&
-        isMessageKey(property.key, property.computed),
-    )
-  );
+  if (node.type !== "ObjectExpression") {
+    return false;
+  }
+  return node.properties.some(isMessageEntry);
+}
+
+function isMessageEntry(entry: Entry): boolean {
+  if (entry.type !== "Property") {
+    return false;
+  }
+  return isMessageKey(entry.key, entry.computed);
 }
 
 function isMessageKey(key: Key, computed: boolean): boolean {
-  return (
-    (!computed && key.type === "Identifier" && key.name === "message") ||
-    isMessageString(key)
-  );
+  if (!computed && key.type === "Identifier") {
+    return key.name === "message";
+  }
+  return isMessageString(key);
 }
 
 function isMessageString(node: Argument | Key): boolean {

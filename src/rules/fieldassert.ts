@@ -72,11 +72,10 @@ function assertedReceiver(node: Call): string | undefined {
 
 function assertedValue(node: Call): Operand | undefined {
   const { callee } = node;
-  if (
-    callee.type !== "MemberExpression" ||
-    callee.computed ||
-    callee.property.type !== "Identifier"
-  ) {
+  if (callee.type !== "MemberExpression" || callee.computed) {
+    return undefined;
+  }
+  if (callee.property.type !== "Identifier") {
     return undefined;
   }
   const method = callee.property.name;

@@ -76,13 +76,13 @@ export const funcorder: Rule.RuleModule = {
 
 function toDefinition(node: FunctionNode): Definition | undefined {
   const { parent } = unwrapType(node);
-  if (
-    parent?.type === "MethodDefinition" ||
-    parent?.type === "PropertyDefinition"
-  ) {
-    return methodDefinition(node, parent);
+  switch (parent?.type) {
+    case "MethodDefinition":
+    case "PropertyDefinition":
+      return methodDefinition(node, parent);
+    default:
+      return freeFunction(node, parent);
   }
-  return freeFunction(node, parent);
 }
 
 function methodDefinition(
@@ -119,10 +119,10 @@ function topLevelName(declaration: Rule.Node | null): string | undefined {
       ? (declaration.id?.name ?? DEFAULT_EXPORT)
       : undefined;
   }
-  if (
-    declaration?.type !== "VariableDeclarator" ||
-    declaration.id.type !== "Identifier"
-  ) {
+  if (declaration?.type !== "VariableDeclarator") {
+    return undefined;
+  }
+  if (declaration.id.type !== "Identifier") {
     return undefined;
   }
   return isTopLevel(declaration.parent.parent)
@@ -247,14 +247,24 @@ function methodsNamed(
   if (key === undefined || isWritten(member)) {
     return [];
   }
-  return definitions.filter(
-    (definition) =>
-      definition.kind === "method" &&
-      definition.owner === caller.owner &&
-      definition.key === key &&
-      definition.member.static === caller.member.static &&
-      isPlainMethod(definition.member),
+  return definitions.filter((definition) =>
+    isNamedSibling(definition, caller, key),
   );
+}
+
+function isNamedSibling(
+  definition: Definition,
+  caller: Method,
+  key: string,
+): boolean {
+  if (definition.kind !== "method" || definition.key !== key) {
+    return false;
+  }
+  const { member, owner } = definition;
+  if (owner !== caller.owner || member.static !== caller.member.static) {
+    return false;
+  }
+  return isPlainMethod(member);
 }
 
 function memberName(node: ClassMember | MemberNode): string | undefined {

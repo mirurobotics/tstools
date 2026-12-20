@@ -46,16 +46,22 @@ function reportedComment(
   if (first === undefined || last === undefined) {
     return undefined;
   }
-  if (
-    isHeader(sourceCode, first) ||
-    isInBody(sourceCode, first) ||
-    isTrailing(sourceCode, first) ||
-    isAbove(sourceCode, last) ||
-    isAloneInBraces(sourceCode, first, last)
-  ) {
+  if (isAllowed(sourceCode, first, last)) {
     return undefined;
   }
   return run.find((comment) => !isDirective(comment));
+}
+
+function isAllowed(
+  sourceCode: SourceCode,
+  first: Comment,
+  last: Comment,
+): boolean {
+  const exemptions = [isHeader, isInBody, isTrailing];
+  if (exemptions.some((isExempt) => isExempt(sourceCode, first))) {
+    return true;
+  }
+  return isAbove(sourceCode, last) || isAloneInBraces(sourceCode, first, last);
 }
 
 function isHeader(sourceCode: SourceCode, comment: Comment): boolean {
