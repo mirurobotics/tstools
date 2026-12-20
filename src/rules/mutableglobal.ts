@@ -7,7 +7,7 @@ type Declaration = Extract<Rule.Node, { type: "VariableDeclaration" }>;
 export const mutableglobal: Rule.RuleModule = {
   meta: {
     type: "suggestion",
-    docs: { description: "Disallow module-level `let`" },
+    docs: { description: "Disallow global `let`" },
     schema: [],
     messages: {
       mutableGlobal:
