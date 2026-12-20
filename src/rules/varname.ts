@@ -1,10 +1,11 @@
 import type { Rule, Scope, SourceCode } from "eslint";
 
+import { isModuleScope, isShorthandField } from "./binding.js";
+
 type Identifier = Scope.Definition["name"];
 
 const MIN_CHARS = 3;
 const ALLOWED_NAMES = new Set(["i", "a", "b", "ok", "id", "db", "tx", "rx"]);
-const MODULE_BLOCKS = new Set<string>(["Program", "TSModuleDeclaration"]);
 const FUNCTIONS_WITH_BODY = new Set([
   "ArrowFunctionExpression",
   "FunctionDeclaration",
@@ -74,23 +75,10 @@ function isChecked(def: Scope.Definition, scope: Scope.Scope): boolean {
     case "Parameter":
       return FUNCTIONS_WITH_BODY.has(def.node.type);
     case "Variable":
-      return (
-        def.parent.kind !== "const" || !MODULE_BLOCKS.has(scope.block.type)
-      );
+      return def.parent.kind !== "const" || !isModuleScope(scope);
     default:
       return false;
   }
-}
-
-function isShorthandField(
-  sourceCode: SourceCode,
-  identifier: Identifier,
-): boolean {
-  const ancestors = sourceCode.getAncestors(identifier);
-  const parent = ancestors.at(-1);
-  const field =
-    parent?.type === "AssignmentPattern" ? ancestors.at(-2) : parent;
-  return field?.type === "Property" && field.shorthand;
 }
 
 function isAllowed(name: string, allowed: Set<string>): boolean {
