@@ -37,22 +37,16 @@ interface Misplacement {
   caller: Definition;
 }
 
-const EXPORTS: ReadonlySet<string> = new Set([
-  "ExportDefaultDeclaration",
-  "ExportNamedDeclaration",
-]);
+const EXPORTS = new Set(["ExportDefaultDeclaration", "ExportNamedDeclaration"]);
 const THIS_MEMBER = "MemberExpression[object.type='ThisExpression']";
-const WRITE_PARENTS: ReadonlySet<string> = new Set([
-  "ArrayPattern",
-  "RestElement",
-]);
-const WRITE_LEFTS: ReadonlySet<string> = new Set([
+const WRITE_PARENTS = new Set(["ArrayPattern", "RestElement"]);
+const WRITE_LEFTS = new Set([
   "AssignmentExpression",
   "AssignmentPattern",
   "ForInStatement",
   "ForOfStatement",
 ]);
-const RECEIVERS: ReadonlySet<string> = new Set([
+const RECEIVERS = new Set([
   "FunctionDeclaration",
   "FunctionExpression",
   "PropertyDefinition",

@@ -2,18 +2,8 @@ import type { Rule } from "eslint";
 
 import { isAmbient, isDeclarationFile, isModuleScope } from "./binding.js";
 
-const COLLECTIONS: ReadonlySet<string> = new Set([
-  "Array",
-  "Map",
-  "Set",
-  "WeakMap",
-  "WeakSet",
-]);
-const READONLY_TYPES: ReadonlySet<string> = new Set([
-  "ReadonlyArray",
-  "ReadonlyMap",
-  "ReadonlySet",
-]);
+const COLLECTIONS = new Set(["Array", "Map", "Set", "WeakMap", "WeakSet"]);
+const READONLY_TYPES = new Set(["ReadonlyArray", "ReadonlyMap", "ReadonlySet"]);
 
 type Declaration = Extract<Rule.Node, { type: "VariableDeclaration" }>;
 type Field = Extract<Rule.Node, { type: "PropertyDefinition" }>;
@@ -37,8 +27,8 @@ export const mutableglobal: Rule.RuleModule = {
     messages: {
       mutableGlobal:
         "`let` `{{name}}` is a global variable; use a const or a function instead",
-      mutableCollection:
-        "`{{name}}` is a mutable global collection; type it readonly or build it in a function",
+      emptyCollection:
+        "`{{name}}` is an empty global collection; build it in a function or type it readonly",
       mutableStatic:
         "static `{{name}}` is a global variable; make it readonly or use a function instead",
     },
@@ -90,7 +80,7 @@ function checkConst(context: Rule.RuleContext, node: Declaration): void {
     if (id.type === "Identifier" && isMutableCollection(id, init)) {
       context.report({
         node: id,
-        messageId: "mutableCollection",
+        messageId: "emptyCollection",
         data: { name: id.name },
       });
     }
@@ -103,7 +93,7 @@ function checkStatic(context: Rule.RuleContext, node: Field): void {
   }
   context.report({
     node: node.key,
-    messageId: isReadonly(node) ? "mutableCollection" : "mutableStatic",
+    messageId: isReadonly(node) ? "emptyCollection" : "mutableStatic",
     data: { name: context.sourceCode.getText(node.key) },
   });
 }
@@ -113,15 +103,16 @@ function isReadonly(node: Field): boolean {
 }
 
 function isMutableCollection(target: Annotated, value: Value): boolean {
-  return isCollection(value) && !isReadonlyType(target);
+  return isEmptyCollection(value) && !isReadonlyType(target);
 }
 
-function isCollection(value: Value): boolean {
+function isEmptyCollection(value: Value): boolean {
   if (value?.type === "ArrayExpression") {
-    return true;
+    return value.elements.length === 0;
   }
   return (
     value?.type === "NewExpression" &&
+    value.arguments.length === 0 &&
     value.callee.type === "Identifier" &&
     COLLECTIONS.has(value.callee.name)
   );

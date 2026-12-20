@@ -5,17 +5,8 @@ import { isModuleScope, isShorthandField } from "./binding.js";
 type Identifier = Scope.Definition["name"];
 
 const MIN_CHARS = 3;
-const ALLOWED_NAMES: ReadonlySet<string> = new Set([
-  "i",
-  "a",
-  "b",
-  "ok",
-  "id",
-  "db",
-  "tx",
-  "rx",
-]);
-const FUNCTIONS_WITH_BODY: ReadonlySet<string> = new Set([
+const ALLOWED_NAMES = new Set(["i", "a", "b", "ok", "id", "db", "tx", "rx"]);
+const FUNCTIONS_WITH_BODY = new Set([
   "ArrowFunctionExpression",
   "FunctionDeclaration",
   "FunctionExpression",

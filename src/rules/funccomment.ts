@@ -5,17 +5,17 @@ import { isDescribeCallback } from "./describe.js";
 type Comment = ReturnType<SourceCode["getAllComments"]>[number];
 type Block = Extract<Rule.Node, { type: "BlockStatement" }>;
 
-const FUNCTION_TYPES: ReadonlySet<string> = new Set([
+const FUNCTION_TYPES = new Set([
   "ArrowFunctionExpression",
   "FunctionDeclaration",
   "FunctionExpression",
 ]);
 const TOOL_DIRECTIVE = /^[/*]*\s*(?:@ts-|prettier-ignore(?:\s|$))/u;
-const LINE_LABELS: ReadonlySet<string> = new Set([
+const LINE_LABELS = new Set([
   "eslint-disable-line",
   "eslint-disable-next-line",
 ]);
-const BLOCK_LABELS: ReadonlySet<string> = new Set([
+const BLOCK_LABELS = new Set([
   ...LINE_LABELS,
   "eslint",
   "eslint-disable",

@@ -21,8 +21,13 @@ const rules = {
   todoissue,
   varname,
 };
+const TEST_FILES = [
+  "**/*.{test,spec}.{cjs,cts,js,jsx,mjs,mts,ts,tsx}",
+  "**/tests/**",
+  "**/__tests__/**",
+];
 
-export const miruConfig: readonly Linter.Config[] = [
+export const miruConfig: Linter.Config[] = [
   {
     plugins: { miru: { rules } },
     rules: Object.fromEntries(
@@ -30,11 +35,7 @@ export const miruConfig: readonly Linter.Config[] = [
     ),
   },
   {
-    files: [
-      "**/*.{test,spec}.{cjs,cts,js,jsx,mjs,mts,ts,tsx}",
-      "**/tests/**",
-      "**/__tests__/**",
-    ],
+    files: TEST_FILES,
     rules: { "miru/varname": ["error", { allow: ["tc"] }] },
   },
 ];

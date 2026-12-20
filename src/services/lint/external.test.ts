@@ -7,7 +7,7 @@ import { runEslint, runPrettier, runTsc } from "./external.js";
 
 vi.mock("node:child_process", () => ({ spawnSync: vi.fn() }));
 
-const PATHS: readonly string[] = ["src", "tests"];
+const PATHS = ["src", "tests"];
 
 function exitWith(status: number, error?: Error): ReturnType<typeof spawnSync> {
   return {

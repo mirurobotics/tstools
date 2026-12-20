@@ -18,11 +18,7 @@ interface Tally {
 }
 
 const MAX_FIELD_ASSERTS = 3;
-const EQUALITY_MATCHERS: ReadonlySet<string> = new Set([
-  "toBe",
-  "toEqual",
-  "toStrictEqual",
-]);
+const EQUALITY_MATCHERS = new Set(["toBe", "toEqual", "toStrictEqual"]);
 
 export const fieldassert: Rule.RuleModule = {
   meta: {

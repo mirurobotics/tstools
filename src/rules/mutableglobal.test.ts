@@ -20,7 +20,7 @@ function error(name: string): { message: string } {
 
 function collectionError(name: string): { message: string } {
   return {
-    message: `\`${name}\` is a mutable global collection; type it readonly or build it in a function`,
+    message: `\`${name}\` is an empty global collection; build it in a function or type it readonly`,
   };
 }
 
@@ -33,17 +33,21 @@ function staticError(name: string): { message: string } {
 ruleTester.run("mutableglobal", mutableglobal, {
   valid: [
     "const LIMIT = 1;",
-    "const NAMES: ReadonlySet<string> = new Set(['a']);",
+    "export const NAMES = new Set(['a', 'b']);",
+    "const LOOKUP = new Map([['a', 1]]);",
+    "const ITEMS = ['a', 'b'];",
+    "const SLOTS = new Array(3);",
+    "const client = new api.Client();",
     "const LOOKUP: ReadonlyMap<string, number> = new Map();",
-    "const ITEMS: readonly string[] = ['a'];",
+    "const ITEMS: readonly string[] = [];",
     "const ITEMS: ReadonlyArray<string> = [];",
-    "const ITEMS = ['a'] as const;",
-    "const frozen = Object.freeze([1]);",
-    "const [first] = [1];",
+    "const frozen = Object.freeze([]);",
+    "const [first] = [];",
     "function run() { const seen = new Set(); }",
     "declare const names: Set<string>;",
     "class Counter { count = 0; }",
     "class Limits { static readonly MAX = 3; }",
+    "class Names { static readonly ALL = new Set(['a']); }",
     "class Names { static readonly ALL: ReadonlySet<string> = new Set(); }",
     "declare class Ambient { static count: number; }",
     {
@@ -71,8 +75,8 @@ ruleTester.run("mutableglobal", mutableglobal, {
     { code: "const seen = new Set();", errors: [collectionError("seen")] },
     { code: "const refs = new WeakMap();", errors: [collectionError("refs")] },
     { code: "const refs = new WeakSet();", errors: [collectionError("refs")] },
-    { code: "const slots = new Array(3);", errors: [collectionError("slots")] },
-    { code: "const items = [1, 2];", errors: [collectionError("items")] },
+    { code: "const slots = new Array();", errors: [collectionError("slots")] },
+    { code: "const items = [];", errors: [collectionError("items")] },
     {
       code: "const items: string[] = [];",
       errors: [collectionError("items")],
@@ -82,7 +86,7 @@ ruleTester.run("mutableglobal", mutableglobal, {
       errors: [collectionError("lookup")],
     },
     {
-      code: "const first = [1], second = 2;",
+      code: "const first = [], second = 2;",
       errors: [{ ...collectionError("first"), line: 1, column: 7 }],
     },
     {

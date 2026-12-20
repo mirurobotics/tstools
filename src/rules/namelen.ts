@@ -10,18 +10,14 @@ import {
 
 const MAX_CHARS = 30;
 const MAX_LOCAL_CHARS = 20;
-const ITEM_DEFINITIONS: ReadonlySet<string> = new Set([
+const ITEM_DEFINITIONS = new Set([
   "ClassName",
   "FunctionName",
   "TSEnumMemberName",
   "TSEnumName",
   "Type",
 ]);
-const BINDING_DEFINITIONS: ReadonlySet<string> = new Set([
-  "CatchClause",
-  "Parameter",
-  "Variable",
-]);
+const BINDING_DEFINITIONS = new Set(["CatchClause", "Parameter", "Variable"]);
 
 type MemberKey = Extract<Rule.Node, { type: "MethodDefinition" }>["key"];
 type Name = Extract<MemberKey, { type: "Identifier" | "PrivateIdentifier" }>;

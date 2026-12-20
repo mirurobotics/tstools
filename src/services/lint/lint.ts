@@ -3,7 +3,7 @@ import { runEslint, runPrettier, runTsc } from "./external.js";
 export class LintError extends Error {}
 
 export interface LintOptions {
-  readonly paths: readonly string[];
+  readonly paths: string[];
   readonly fix: boolean;
 }
 

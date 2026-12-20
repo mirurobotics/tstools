@@ -3,19 +3,8 @@ import type { Rule, SourceCode } from "eslint";
 import { isDescribeCallback } from "./describe.js";
 
 const MAX_LINES = 30;
-const TRAILING_PUNCTUATORS: ReadonlySet<string> = new Set([
-  ")",
-  "]",
-  "}",
-  ",",
-  ";",
-  "/",
-  ">",
-]);
-const TYPE_ASSERTIONS: ReadonlySet<string> = new Set([
-  "TSAsExpression",
-  "TSSatisfiesExpression",
-]);
+const TRAILING_PUNCTUATORS = new Set([")", "]", "}", ",", ";", "/", ">"]);
+const TYPE_ASSERTIONS = new Set(["TSAsExpression", "TSSatisfiesExpression"]);
 const FLAT_LITERAL =
   ":matches(ArrayExpression, ObjectExpression):not(:has(:function))";
 
