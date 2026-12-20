@@ -1,6 +1,7 @@
 import type { AST, Rule, Scope, SourceCode } from "eslint";
 
 import {
+  isBuiltin,
   isDeclarationFile,
   isInAmbientContext,
   isTypeWrapper,
@@ -170,7 +171,9 @@ function isExportedValue(
       isDeclaredExport(sourceCode, parent, seen)
     );
   }
-  return EXPORT_PARENTS.has(parent.type) || isExportsAssignment(parent);
+  return (
+    EXPORT_PARENTS.has(parent.type) || isExportsAssignment(sourceCode, parent)
+  );
 }
 
 function isWrapping(parent: Rule.Node, node: Rule.Node): boolean {
@@ -186,28 +189,30 @@ function isWrapping(parent: Rule.Node, node: Rule.Node): boolean {
   return isTypeWrapper(parent) || PASS_THROUGH_TYPES.has(parent.type);
 }
 
-function isExportsAssignment(node: Rule.Node): boolean {
+function isExportsAssignment(sourceCode: SourceCode, node: Rule.Node): boolean {
   return (
     node.type === "AssignmentExpression" &&
-    isExportsTarget(node.left as Rule.Node)
+    isExportsTarget(sourceCode, node.left as Rule.Node)
   );
 }
 
-function isExportsTarget(target: Rule.Node): boolean {
+function isExportsTarget(sourceCode: SourceCode, target: Rule.Node): boolean {
   if (target.type === "Identifier") {
-    return target.name === "exports";
+    return target.name === "exports" && isBuiltin(sourceCode, target);
   }
   return (
     target.type === "MemberExpression" &&
-    (isModuleExports(target) || isExportsTarget(target.object as Rule.Node))
+    (isModuleExports(sourceCode, target) ||
+      isExportsTarget(sourceCode, target.object as Rule.Node))
   );
 }
 
-function isModuleExports(member: Member): boolean {
+function isModuleExports(sourceCode: SourceCode, member: Member): boolean {
   const { object } = member;
   return (
     object.type === "Identifier" &&
     object.name === "module" &&
+    isBuiltin(sourceCode, object) &&
     propertyName(member) === "exports"
   );
 }

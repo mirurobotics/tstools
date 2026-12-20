@@ -218,6 +218,20 @@ ruleTester.run("privdoc", privdoc, {
     },
     {
       code: source(
+        "/** Runs the job. */",
+        "function run() {}",
+        "{",
+        "  const exports = {};",
+        "  exports.run = run;",
+        "}",
+        "function wrap(module) {",
+        "  module.exports = run;",
+        "}",
+      ),
+      errors: [outsideApi(1)],
+    },
+    {
+      code: source(
         "/** Internal key. */",
         "const secret = Symbol();",
         "export const api = { [secret]: true };",
