@@ -1,7 +1,6 @@
 import type { Rule } from "eslint";
 
-import type { Comment } from "./comments.js";
-import { isInBody } from "./funccomment.js";
+import { isInBody, type Comment } from "./comments.js";
 
 const MAX_LINES = 1;
 const MAX_FILE_LINES = 20;
