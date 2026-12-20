@@ -53,6 +53,9 @@ ruleTester.run("testskip", testskip, {
     'bench.skip("runs", () => {});',
     'tasks.skip("runs");',
     'it["skip"]("runs", () => {});',
+    "for (const test of cases) { if (test.skip) continue; }",
+    "steps.filter((it) => !it.skip);",
+    "const xtest = split(data);",
   ],
   invalid: [
     {
@@ -104,6 +107,10 @@ ruleTester.run("testskip", testskip, {
       "describe.skipIf",
     ),
     flagged("const pending = it.skip;", "it.skip"),
+    flagged(
+      source('import { it } from "vitest";', 'it.skip("runs", () => {});'),
+      "it.skip",
+    ),
     {
       code: 'it.skip("runs", (ctx) => ctx.skip());',
       errors: [skipped("it.skip"), skipped("ctx.skip")],

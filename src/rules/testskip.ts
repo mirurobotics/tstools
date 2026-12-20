@@ -1,5 +1,6 @@
 import type { JSSyntaxElement, Rule, Scope, SourceCode } from "eslint";
 
+import { isImportedOrGlobal } from "./binding.js";
 import { isCallbackOf, rootCallee } from "./describe.js";
 
 type Member = Extract<Rule.Node, { type: "MemberExpression" }>;
@@ -48,7 +49,7 @@ export const testskip: Rule.RuleModule = {
       ArrowFunctionExpression: checkCallback,
       FunctionExpression: checkCallback,
       MemberExpression: (node: Member): void => {
-        const name = modifierName(node);
+        const name = modifierName(context.sourceCode, node);
         if (name !== undefined) {
           report(context, node, name);
         }
@@ -61,7 +62,12 @@ function aliasIdentifiers(sourceCode: SourceCode): ReferenceIdentifier[] {
   return sourceCode.scopeManager.scopes
     .flatMap((scope) => scope.references)
     .map((reference) => reference.identifier)
-    .filter((identifier) => SKIP_ALIASES.has(identifier.name));
+    .filter((identifier) => identifier.type === "Identifier")
+    .filter(
+      (identifier) =>
+        SKIP_ALIASES.has(identifier.name) &&
+        isImportedOrGlobal(sourceCode, identifier),
+    );
 }
 
 function contextSkips(sourceCode: SourceCode, callback: Callback): Skip[] {
@@ -133,7 +139,10 @@ function isSkipAccess(
   );
 }
 
-function modifierName(member: Member): string | undefined {
+function modifierName(
+  sourceCode: SourceCode,
+  member: Member,
+): string | undefined {
   const { property } = member;
   const root = rootCallee(member.object);
   if (
@@ -143,9 +152,11 @@ function modifierName(member: Member): string | undefined {
   ) {
     return undefined;
   }
-  return SKIP_MODIFIERS.has(property.name) && TEST_CALLEES.has(root.name)
-    ? `${root.name}.${property.name}`
-    : undefined;
+  const isModifier =
+    SKIP_MODIFIERS.has(property.name) &&
+    TEST_CALLEES.has(root.name) &&
+    isImportedOrGlobal(sourceCode, root);
+  return isModifier ? `${root.name}.${property.name}` : undefined;
 }
 
 function report(
