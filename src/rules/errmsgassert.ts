@@ -189,14 +189,24 @@ function isTextMatcher(node: Argument): boolean {
 }
 
 function isText(node: Argument): boolean {
-  if (node.type === "Literal") {
-    return typeof node.value === "string" || "regex" in node;
+  if (node.type === "Literal" && typeof node.value === "string") {
+    return true;
   }
-  return node.type === "TemplateLiteral";
+  return node.type === "TemplateLiteral" || isRegExp(node);
 }
 
 function isMessageMatcher(node: Argument): boolean {
-  return (node.type === "Literal" && "regex" in node) || isErrorValue(node);
+  return isRegExp(node) || isErrorValue(node);
+}
+
+function isRegExp(node: Argument): boolean {
+  if (node.type === "Literal") {
+    return "regex" in node;
+  }
+  if (node.type !== "NewExpression" && node.type !== "CallExpression") {
+    return false;
+  }
+  return node.callee.type === "Identifier" && node.callee.name === "RegExp";
 }
 
 function isErrorValue(node: Argument): boolean {

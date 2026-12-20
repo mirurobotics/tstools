@@ -93,6 +93,12 @@ ruleTester.run("errmsgassert", errmsgassert, {
       20,
     ),
     invalid('expect(run).toThrow(new Error("could not run"));', 21),
+    invalid('expect(run).toThrow(new RegExp("could not"));', 21),
+    invalid(
+      'import assert from "node:assert";\nassert.throws(run, new RegExp("x"));',
+      20,
+    ),
+    invalid('assert.throws(run, RangeError, RegExp("could not"));', 32),
     invalid('assert.equal("could not run", err.message);', 31),
     invalid("assert.ok(err.message);", 11),
     invalid('assert.ok(err.message === "could not run");', 11),
