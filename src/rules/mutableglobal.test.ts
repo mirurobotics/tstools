@@ -30,6 +30,8 @@ ruleTester.run("mutableglobal", mutableglobal, {
     "declare let injected: number;",
     "declare global { let injected: string; }",
     "declare namespace Ambient { let value: number; }",
+    { code: "export let counter: number;", filename: "types.d.ts" },
+    { code: "export let counter: number;", filename: "types.d.mts" },
   ],
   invalid: [
     { code: "let counter = 0;", errors: [error("counter")] },
