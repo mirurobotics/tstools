@@ -39,6 +39,21 @@ export function isParameterProperty(
   return parent?.type === "TSParameterProperty";
 }
 
+export function isOverrideParameterProperty(
+  sourceCode: SourceCode,
+  identifier: Identifier,
+): boolean {
+  const parent: { type: string } | undefined = bindingParent(
+    sourceCode,
+    identifier,
+  );
+  return (
+    parent?.type === "TSParameterProperty" &&
+    "override" in parent &&
+    parent.override === true
+  );
+}
+
 function bindingParent(
   sourceCode: SourceCode,
   identifier: Identifier,
