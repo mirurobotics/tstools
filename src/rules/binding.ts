@@ -20,6 +20,13 @@ export function isModuleScope(scope: Scope.Scope): boolean {
   return MODULE_BLOCKS.has(scope.block.type);
 }
 
+export function isBuiltin(sourceCode: SourceCode, name: Identifier): boolean {
+  const reference = sourceCode
+    .getScope(name)
+    .references.find((candidate) => candidate.identifier === name);
+  return (reference?.resolved?.defs.length ?? 0) === 0;
+}
+
 export function isShorthandField(
   sourceCode: SourceCode,
   identifier: Identifier,
