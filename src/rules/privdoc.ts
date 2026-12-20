@@ -55,6 +55,8 @@ const VALUE_WRAPPERS = new Set([
   "TSTypeAssertion",
 ]);
 const SEPARATORS = new Set([",", ";"]);
+const COVERAGE_PRAGMA = /^\s*(?:c8|istanbul|v8) ignore\b/u;
+const TAG_LINE = /^[\s*]*(?:@|$)/u;
 
 export const privdoc: Rule.RuleModule = {
   meta: {
@@ -89,7 +91,7 @@ function isOutsideApi(sourceCode: SourceCode, node: Rule.Node): boolean {
   const path = [...(sourceCode.getAncestors(node) as Rule.Node[]), node];
   return (
     isDocumentable(node) &&
-    !isAmbient(sourceCode, node) &&
+    !isAmbientCode(sourceCode, node) &&
     !isInFunctionBody(node) &&
     !path.filter(isDocumentable).every((owner) => isVisible(sourceCode, owner))
   );
@@ -105,6 +107,13 @@ function isModuleDeclaration(node: Rule.Node): boolean {
     STATEMENT_TYPES.has(node.type) &&
     MODULE_BODIES.has(node.parent.type)
   );
+}
+
+function isAmbientCode(sourceCode: SourceCode, node: Rule.Node): boolean {
+  const owner = MEMBER_TYPES.has(node.type)
+    ? sourceCode.getAncestors(node).at(-1)
+    : node;
+  return owner !== undefined && isAmbient(sourceCode, owner);
 }
 
 function isVisible(sourceCode: SourceCode, node: Rule.Node): boolean {
@@ -208,5 +217,17 @@ function isComment(token: AST.Token | Comment): token is Comment {
 }
 
 function isProse(comment: Comment): boolean {
-  return !isDirective(comment) && (comment.type as string) !== "Shebang";
+  return (
+    !isDirective(comment) &&
+    !isAnnotation(comment) &&
+    (comment.type as string) !== "Shebang"
+  );
+}
+
+function isAnnotation(comment: Comment): boolean {
+  return (
+    COVERAGE_PRAGMA.test(comment.value) ||
+    (comment.value.startsWith("*") &&
+      comment.value.split("\n").every((line) => TAG_LINE.test(line)))
+  );
 }

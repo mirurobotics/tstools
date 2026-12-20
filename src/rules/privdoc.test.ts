@@ -154,6 +154,8 @@ ruleTester.run("privdoc", privdoc, {
     ),
     { code: "/** Runs the job. */\nfunction run(): void;", filename: "a.d.ts" },
     source("#!/usr/bin/env node", "function main() {}"),
+    source("/* v8 ignore next */", "function run() {}"),
+    source("/**", " * @type {number}", " */", "const retries = 3;"),
   ],
   invalid: [
     {
@@ -199,6 +201,51 @@ ruleTester.run("privdoc", privdoc, {
         "}",
       ),
       errors: [outsideApi(2), outsideApi(4), outsideApi(6), outsideApi(8)],
+    },
+    {
+      code: source(
+        "abstract class Job {",
+        "  /** Runs the job. */",
+        "  abstract run(): void;",
+        "  /** Retries left. */",
+        "  abstract retries: number;",
+        "  /** The job id. */",
+        "  abstract accessor id: string;",
+        "  /** The job name. */",
+        '  accessor name = "";',
+        "  /** Hidden. */",
+        "  private declare owner: string;",
+        "}",
+      ),
+      errors: [
+        outsideApi(2),
+        outsideApi(4),
+        outsideApi(6),
+        outsideApi(8),
+        outsideApi(10),
+      ],
+    },
+    {
+      code: source(
+        "interface Job {",
+        "  /** Calls the job. */",
+        "  (): void;",
+        "  /** Builds a job. */",
+        "  new (): Job;",
+        "  /** Extra fields. */",
+        "  [key: string]: unknown;",
+        "}",
+      ),
+      errors: [outsideApi(2), outsideApi(4), outsideApi(6)],
+    },
+    {
+      code: source(
+        "export namespace jobs {",
+        "  /** Helps. */",
+        "  function helper() {}",
+        "}",
+      ),
+      errors: [outsideApi(2)],
     },
     {
       code: source("class Job {", "  /** Runs the job. */", "  run() {}", "}"),
@@ -264,7 +311,7 @@ ruleTester.run("privdoc", privdoc, {
     {
       code: source(
         "export { run };",
-        "function run() {}",
+        "function run() {} // starts",
         "function stop() {} // halts",
       ),
       errors: [outsideApi(3)],
