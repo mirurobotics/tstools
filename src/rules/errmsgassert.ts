@@ -59,10 +59,7 @@ export const errmsgassert: Rule.RuleModule = {
   },
 };
 
-function messageTexts(
-  node: Call,
-  sourceCode: SourceCode,
-): (Argument | Call)[] {
+function messageTexts(node: Call, sourceCode: SourceCode): (Argument | Call)[] {
   const { callee } = node;
   if (isExpect(callee) || isAssert(callee)) {
     return node.arguments.slice(0, 1).filter(isMessageRead);
