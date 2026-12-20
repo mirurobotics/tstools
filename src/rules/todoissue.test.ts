@@ -81,7 +81,7 @@ ruleTester.run("todoissue", todoissue, {
     },
     {
       code: source("/* TODO: fix */ call();", "// https://a.io/11"),
-      errors: [todo(1)],
+      errors: [{ ...todo(1), endLine: 1, endColumn: 16 }],
     },
     {
       code: source("// TODO: fix", "call(); // https://a.io/12"),
