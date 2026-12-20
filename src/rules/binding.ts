@@ -49,6 +49,19 @@ export function isImportedOrGlobal(
   );
 }
 
+export function importSource(
+  sourceCode: SourceCode,
+  name: Identifier,
+): string | undefined {
+  const binding = definitions(sourceCode, name).find(
+    (definition) => definition.type === "ImportBinding",
+  );
+  const parent = binding?.parent;
+  return parent?.type === "ImportDeclaration"
+    ? String(parent.source.value)
+    : undefined;
+}
+
 export function isShorthandField(
   sourceCode: SourceCode,
   identifier: Identifier,
