@@ -40,6 +40,7 @@ ruleTester.run("mutableglobal", mutableglobal, {
     "const client = new api.Client();",
     "const client = new Client();",
     "const ITEMS: Readonly<string[]> = [];",
+    "const EMPTY: Readonly<[]> = [];",
     "const ITEMS = [] as const;",
     "const ITEMS = [] as readonly string[];",
     "const ITEMS = <readonly string[]>[];",
@@ -107,6 +108,7 @@ ruleTester.run("mutableglobal", mutableglobal, {
       code: "const cache = new Map() satisfies Map<string, number>;",
       errors: [collectionError("cache")],
     },
+    { code: "const cache = new Map()!;", errors: [collectionError("cache")] },
     {
       code: "const first = [], second = 2;",
       errors: [{ ...collectionError("first"), line: 1, column: 7 }],
