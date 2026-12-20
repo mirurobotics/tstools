@@ -4,11 +4,14 @@ type OperationType = "BinaryExpression" | "LogicalExpression";
 type Operation = Extract<Rule.Node, { type: OperationType }>;
 type Operand = Operation["left"];
 
-const UNFORCED_OPERATION =
-  ":matches(BinaryExpression, LogicalExpression):not(:has(:function > BlockStatement > *))";
+const UNFORCED_OPERATION = [
+  ":matches(BinaryExpression, LogicalExpression)",
+  ":not(:has(:function > BlockStatement > *))",
+  ":not(:has(TemplateElement[value.raw=/\\n/]))",
+].join("");
+const ADDITIVE = new Set(["+", "-"]);
 
 interface Chain {
-  operator: string;
   operations: Operation[];
   operands: Operand[];
 }
@@ -35,17 +38,13 @@ export const exprwrap: Rule.RuleModule = {
 
 function isChained(node: Operation): boolean {
   const { parent } = node;
-  return isOperation(parent) && parent.operator === node.operator;
+  return isOperation(parent) && isSameChain(parent.operator, node.operator);
 }
 
 function operationChain(root: Operation): Chain {
-  const chain: Chain = {
-    operator: root.operator,
-    operations: [],
-    operands: [],
-  };
+  const chain: Chain = { operations: [], operands: [] };
   const visit = (node: Operand): void => {
-    if (isOperation(node) && node.operator === root.operator) {
+    if (isOperation(node) && isSameChain(node.operator, root.operator)) {
       chain.operations.push(node);
       visit(node.left);
       visit(node.right);
@@ -77,8 +76,13 @@ function isOperation(node: Rule.Node | Operand): node is Operation {
   return node.type === "BinaryExpression" || node.type === "LogicalExpression";
 }
 
+function isSameChain(operator: string, other: string): boolean {
+  return operator === other || (ADDITIVE.has(operator) && ADDITIVE.has(other));
+}
+
 function isConcatenation(chain: Chain): boolean {
-  return chain.operator === "+" && chain.operands.some(isString);
+  const isAddition = chain.operations.every(({ operator }) => operator === "+");
+  return isAddition && chain.operands.some(isString);
 }
 
 function isString(node: Operand): boolean {

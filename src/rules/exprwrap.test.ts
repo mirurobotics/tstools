@@ -11,7 +11,6 @@ RuleTester.itOnly = it.only;
 const ruleTester = new RuleTester({
   languageOptions: { parser: tseslint.parser },
 });
-const JSX = { parserOptions: { ecmaFeatures: { jsx: true } } };
 
 function source(...lines: string[]): string {
   return lines.join("\n");
@@ -61,8 +60,17 @@ ruleTester.run("exprwrap", exprwrap, {
         "  </div>",
         ");",
       ),
-      languageOptions: JSX,
+      languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
     },
+    source("const ok =", "  a ===", "  `x", "y`;"),
+    source(
+      "const total =",
+      "  base +",
+      "  offset -",
+      "  items.reduce((sum, item) => {",
+      "    return sum + item.size;",
+      "  }, 0);",
+    ),
   ],
   invalid: [
     {
@@ -97,6 +105,38 @@ ruleTester.run("exprwrap", exprwrap, {
         "}",
       ),
       errors: [wrapped(2, 18)],
+    },
+    {
+      code: source("const ok =", "  a ||", "  run(() => {});"),
+      errors: [wrapped(2, 5)],
+    },
+    {
+      code: source(
+        "const done =",
+        "  items.length > 0 &&",
+        "  items.every((item) => item.done);",
+      ),
+      errors: [wrapped(2, 20)],
+    },
+    {
+      code: source(
+        "const view = (",
+        "  <div>",
+        "    {ready &&",
+        "      ok && <span>hi</span>}",
+        "  </div>",
+        ");",
+      ),
+      languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
+      errors: [wrapped(3, 12)],
+    },
+    {
+      code: source("const big =", "  (value as number) >", "  limit;"),
+      errors: [wrapped(2, 21)],
+    },
+    {
+      code: source("const is =", "  error instanceof", "  TypeError;"),
+      errors: [wrapped(2, 9)],
     },
     {
       code: source("const skip = a", "  || b;"),
