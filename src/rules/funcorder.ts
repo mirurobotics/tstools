@@ -1,35 +1,16 @@
 import type { Rule, Scope, SourceCode } from "eslint";
 
+import type {
+  ClassMember,
+  Definition,
+  FreeFunction,
+  FunctionNode,
+  Method,
+} from "./callgraph.js";
 import { misplaced } from "./callgraph.js";
 import { outermostAssertion } from "./funclen.js";
 
-type FunctionType =
-  "ArrowFunctionExpression" | "FunctionDeclaration" | "FunctionExpression";
-type FunctionNode = Extract<Rule.Node, { type: FunctionType }>;
-type MemberType = "MethodDefinition" | "PropertyDefinition";
-type ClassMember = Extract<Rule.Node, { type: MemberType }>;
 type MemberNode = Extract<Rule.Node, { type: "MemberExpression" }>;
-type ClassNode = Extract<Rule.Node, { type: "ClassDeclaration" }>;
-
-interface FreeFunction {
-  kind: "function";
-  key: string;
-  declaration: Rule.Node;
-  node: FunctionNode;
-  callees: Set<Definition>;
-}
-
-interface Method {
-  kind: "method";
-  key: string;
-  name: string;
-  owner: ClassNode;
-  member: ClassMember;
-  node: FunctionNode;
-  callees: Set<Definition>;
-}
-
-export type Definition = FreeFunction | Method;
 
 type NodeIndex = Map<Scope.Scope["block"], Definition>;
 
