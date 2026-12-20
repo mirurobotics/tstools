@@ -166,13 +166,14 @@ ruleTester.run("funccomment", funccomment, {
     {
       code: source(
         'describe.each([1])("job %d", () => {',
+        "  // Section.",
         '  it("runs", () => {',
         "    // Start.",
         "    call();",
         "  });",
         "});",
       ),
-      errors: [{ messageId: "inBody", line: 3 }],
+      errors: [{ messageId: "inBody", line: 4 }],
     },
     {
       code: source(
