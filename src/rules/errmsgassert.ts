@@ -7,6 +7,7 @@ import { EQUALITY_MATCHERS, isAssert, isExpect } from "./expect.js";
 
 type Call = Extract<Rule.Node, { type: "CallExpression" }>;
 type Callee = Call["callee"];
+type Identifier = Extract<Callee, { type: "Identifier" }>;
 type Argument = Call["arguments"][number];
 type Key = Extract<Rule.Node, { type: "MemberExpression" }>["property"];
 type Operand = Argument | Callee | Key | TypeWrapper;
@@ -22,6 +23,12 @@ const SNAPSHOT_MATCHERS = new Set([
   "toThrowErrorMatchingSnapshot",
 ]);
 const THROW_ASSERTS = new Set(["rejects", "throws"]);
+const CHAI_THROW_ASSERTS = new Set([
+  "Throw",
+  "doesNotThrow",
+  "throw",
+  "throws",
+]);
 const CHAI_MODULES = new Set(["chai", "vitest"]);
 const ASSERT_OPERANDS = new Map([
   ["deepEqual", 2],
@@ -77,10 +84,13 @@ function messageTexts(node: Call, sourceCode: SourceCode): (Argument | Call)[] {
   if (!isAssert(callee.object)) {
     return [];
   }
-  const isChai =
-    isBuiltin(sourceCode, callee.object) ||
-    CHAI_MODULES.has(importSource(sourceCode, callee.object) ?? "");
-  return assertTexts(node, method, isChai);
+  if (
+    CHAI_THROW_ASSERTS.has(method) &&
+    isChaiAssert(sourceCode, callee.object)
+  ) {
+    return chaiThrowTexts(node);
+  }
+  return assertTexts(node, method);
 }
 
 function isExpectChain(node: Callee): boolean {
@@ -117,11 +127,16 @@ function isMessageProperty(node: Call): boolean {
   return name !== undefined && value !== undefined && isMessageString(name);
 }
 
-function assertTexts(node: Call, method: string, isChai: boolean): Argument[] {
+function isChaiAssert(sourceCode: SourceCode, assert: Identifier): boolean {
+  return (
+    isBuiltin(sourceCode, assert) ||
+    CHAI_MODULES.has(importSource(sourceCode, assert) ?? "")
+  );
+}
+
+function assertTexts(node: Call, method: string): Argument[] {
   if (THROW_ASSERTS.has(method)) {
-    return isChai
-      ? chaiThrowTexts(node)
-      : node.arguments.slice(1, 2).filter(isMessageMatcher);
+    return node.arguments.slice(1, 2).filter(isMessageMatcher);
   }
   const operands = ASSERT_OPERANDS.get(method) ?? 1;
   return node.arguments.slice(0, operands).filter(isMessageRead);

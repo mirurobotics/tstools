@@ -57,6 +57,7 @@ ruleTester.run("errmsgassert", errmsgassert, {
     'import assert from "node:assert";\nassert.throws(run, RangeError, "x");',
     'import assert from "node:assert";\nassert.throws(run, "should throw");',
     'import { assert } from "chai";\nassert.throws(run, RangeError);',
+    'import assert from "node:assert";\nassert.doesNotThrow(run, "x");',
   ],
   invalid: [
     invalid('expect(run).toThrow("could not run");', 21),
@@ -118,6 +119,11 @@ ruleTester.run("errmsgassert", errmsgassert, {
     invalid('expect(await translate(err.message)).toBe("x");', 8),
     invalid('expect(`${err.message}`).toBe("x");', 8),
     invalid('expect(done ? err.message : "").toBe("x");', 8),
+    invalid("expect(err.message ? 1 : 0).toBe(1);", 8),
+    invalid('expect(done ? "" : err.message).toBe("x");', 8),
+    invalid('assert.throw(run, "could not run");', 19),
+    invalid('assert.Throw(run, "could not run");', 19),
+    invalid("assert.doesNotThrow(run, RangeError, /could not/u);", 38),
     invalid('assert.strictEqual("could not run", err.message);', 37),
     invalid('assert.deepStrictEqual("could not run", err.message);', 41),
     invalid(
