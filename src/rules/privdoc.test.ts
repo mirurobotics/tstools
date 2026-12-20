@@ -244,6 +244,7 @@ ruleTester.run("privdoc", privdoc, {
         "/** Step size. */",
         "const step = 2;",
         "export const total = (count += step);",
+        "exports.total += step;",
       ),
       errors: [outsideApi(1), outsideApi(4)],
     },

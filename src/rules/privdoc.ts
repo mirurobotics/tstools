@@ -197,6 +197,7 @@ function isWrapping(parent: Rule.Node, node: Rule.Node): boolean {
 function isExportsAssignment(sourceCode: SourceCode, node: Rule.Node): boolean {
   return (
     node.type === "AssignmentExpression" &&
+    VALUE_OPERATORS.has(node.operator) &&
     node.left.type === "MemberExpression" &&
     isExportsTarget(sourceCode, node.left as Rule.Node)
   );
