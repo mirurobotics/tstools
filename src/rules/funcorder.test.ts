@@ -37,39 +37,6 @@ ruleTester.run("funcorder", funcorder, {
     ),
     source("function main() {", "  function helper() {}", "  helper();", "}"),
     source(
-      "class Job {",
-      "  key() {}",
-      "  run() {",
-      "    this.#step();",
-      "    this[key]();",
-      "  }",
-      "  #step() {}",
-      "}",
-    ),
-    source(
-      "const make = () => class {",
-      "  step() {}",
-      "  run() {",
-      "    this.step();",
-      "  }",
-      "};",
-    ),
-    source(
-      "function first() {",
-      "  class Job {",
-      "    step() {}",
-      "  }",
-      "}",
-      "function second() {",
-      "  class Job {",
-      "    run() {",
-      "      this.step();",
-      "    }",
-      "    step() {}",
-      "  }",
-      "}",
-    ),
-    source(
       "function make() {",
       "  class View {",
       "    update() {",
@@ -77,28 +44,6 @@ ruleTester.run("funcorder", funcorder, {
       "    }",
       "  }",
       "  return new View();",
-      "}",
-    ),
-    source(
-      "class Job {",
-      "  static step() {}",
-      "  run() {",
-      "    this.step();",
-      "  }",
-      "  step() {}",
-      "}",
-    ),
-    source(
-      "class Job {",
-      "  step() {}",
-      "  run() {",
-      "    return class {",
-      "      run() {",
-      "        this.step();",
-      "      }",
-      "      step() {}",
-      "    };",
-      "  }",
       "}",
     ),
     source(
@@ -173,44 +118,6 @@ ruleTester.run("funcorder", funcorder, {
     },
     {
       code: source(
-        "class Job {",
-        "  #step() {}",
-        "  stop = () => {};",
-        "  run() {",
-        "    this.#step();",
-        "    this.stop();",
-        "  }",
-        "}",
-      ),
-      errors: [
-        {
-          message:
-            "function `Job.#step` should be below its last caller `Job.run`",
-          line: 2,
-        },
-        {
-          message:
-            "function `Job.stop` should be below its last caller `Job.run`",
-          line: 3,
-        },
-      ],
-    },
-    {
-      code: source(
-        "const helper = (() => 1) satisfies () => number;",
-        "function main() {",
-        "  return helper();",
-        "}",
-      ),
-      errors: [
-        {
-          message: "function `helper` should be below its last caller `main`",
-          line: 1,
-        },
-      ],
-    },
-    {
-      code: source(
         "function helper() {}",
         "function a() {",
         "  helper();",
@@ -247,26 +154,15 @@ ruleTester.run("funcorder", funcorder, {
     },
     {
       code: source(
-        "class Box {",
-        "  set value(v: number) {}",
-        "  get value() {",
-        "    return 1;",
-        "  }",
-        "  run() {",
-        "    return this.value;",
-        "  }",
+        "const helper = (() => 1) satisfies () => number;",
+        "function main() {",
+        "  return helper();",
         "}",
       ),
       errors: [
         {
-          message:
-            "function `Box.value` should be below its last caller `Box.run`",
-          line: 2,
-        },
-        {
-          message:
-            "function `Box.value` should be below its last caller `Box.run`",
-          line: 3,
+          message: "function `helper` should be below its last caller `main`",
+          line: 1,
         },
       ],
     },

@@ -1,0 +1,197 @@
+import { RuleTester } from "eslint";
+import tseslint from "typescript-eslint";
+import { describe, it } from "vitest";
+
+import { funcorder } from "./funcorder.js";
+
+RuleTester.describe = describe;
+RuleTester.it = it;
+RuleTester.itOnly = it.only;
+
+const ruleTester = new RuleTester({
+  languageOptions: { parser: tseslint.parser },
+});
+
+function source(...lines: string[]): string {
+  return lines.join("\n");
+}
+
+ruleTester.run("funcorder", funcorder, {
+  valid: [
+    source(
+      "class Job {",
+      "  key() {}",
+      "  run() {",
+      "    this.#step();",
+      "    this[key]();",
+      "  }",
+      "  #step() {}",
+      "}",
+    ),
+    source(
+      "const make = () => class {",
+      "  step() {}",
+      "  run() {",
+      "    this.step();",
+      "  }",
+      "};",
+    ),
+    source(
+      "function first() {",
+      "  class Job {",
+      "    step() {}",
+      "  }",
+      "}",
+      "function second() {",
+      "  class Job {",
+      "    run() {",
+      "      this.step();",
+      "    }",
+      "    step() {}",
+      "  }",
+      "}",
+    ),
+    source(
+      "class Job {",
+      "  static step() {}",
+      "  run() {",
+      "    this.step();",
+      "  }",
+      "  step() {}",
+      "}",
+    ),
+    source(
+      "class Job {",
+      "  step() {}",
+      "  run() {",
+      "    return class {",
+      "      run() {",
+      "        this.step();",
+      "      }",
+      "      step() {}",
+      "    };",
+      "  }",
+      "}",
+    ),
+    source(
+      "class Job {",
+      "  step() {}",
+      "  run() {",
+      "    class Inner {",
+      "      value = this.step();",
+      "    }",
+      "  }",
+      "}",
+    ),
+    source(
+      "class Job {",
+      "  handler = () => 1;",
+      "  configure() {",
+      "    this.handler = () => 2;",
+      "  }",
+      "}",
+    ),
+  ],
+  invalid: [
+    {
+      code: source(
+        "class Job {",
+        "  #step() {}",
+        "  stop = () => {};",
+        "  run() {",
+        "    this.#step();",
+        "    this.stop();",
+        "  }",
+        "}",
+      ),
+      errors: [
+        {
+          message:
+            "function `Job.#step` should be below its last caller `Job.run`",
+          line: 2,
+        },
+        {
+          message:
+            "function `Job.stop` should be below its last caller `Job.run`",
+          line: 3,
+        },
+      ],
+    },
+    {
+      code: source(
+        "class Job {",
+        '  "step"() {}',
+        "  run() {",
+        "    this.step();",
+        "  }",
+        "}",
+      ),
+      errors: [
+        {
+          message:
+            "function `Job.step` should be below its last caller `Job.run`",
+          line: 2,
+        },
+      ],
+    },
+    {
+      code: source(
+        "class Job {",
+        "  step() {}",
+        "  handle = () => {",
+        "    this.step();",
+        "  };",
+        "}",
+      ),
+      errors: [
+        {
+          message:
+            "function `Job.step` should be below its last caller `Job.handle`",
+          line: 2,
+        },
+      ],
+    },
+    {
+      code: source(
+        "class Job {",
+        "  step() {}",
+        "  run(items: number[]) {",
+        "    items.forEach(() => this.step());",
+        "  }",
+        "}",
+      ),
+      errors: [
+        {
+          message:
+            "function `Job.step` should be below its last caller `Job.run`",
+          line: 2,
+        },
+      ],
+    },
+    {
+      code: source(
+        "class Box {",
+        "  set value(v: number) {}",
+        "  get value() {",
+        "    return 1;",
+        "  }",
+        "  run() {",
+        "    this.value = this.value + 1;",
+        "  }",
+        "}",
+      ),
+      errors: [
+        {
+          message:
+            "function `Box.value` should be below its last caller `Box.run`",
+          line: 2,
+        },
+        {
+          message:
+            "function `Box.value` should be below its last caller `Box.run`",
+          line: 3,
+        },
+      ],
+    },
+  ],
+});
