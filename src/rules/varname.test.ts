@@ -199,4 +199,9 @@ describe("varname test files", () => {
     const messages = lint(code, "tests/run.ts");
     expect(messages.map((message) => message.ruleId)).toEqual(["miru/varname"]);
   });
+
+  it("should not match non-code files named like tests", () => {
+    const [message] = lint(TEST_CASE, "src/view.test.ts.snap");
+    expect(message?.message).toMatch(/no matching configuration/iu);
+  });
 });

@@ -7,7 +7,11 @@ import { todoissue } from "./todoissue.js";
 import { varname } from "./varname.js";
 
 const rules = { errfmt, funccomment, funclen, todoissue, varname };
-const TEST_FILES = ["**/*.{test,spec}.*", "**/tests/**", "**/__tests__/**"];
+const TEST_FILES = [
+  "**/*.{test,spec}.{cjs,cts,js,jsx,mjs,mts,ts,tsx}",
+  "**/tests/**",
+  "**/__tests__/**",
+];
 
 export const miruConfig: Linter.Config[] = [
   {
