@@ -91,6 +91,14 @@ ruleTester.run("funcorder", funcorder, {
       "    [this.handler] = [() => 3];",
       "    ({ value: this.handler } = { value: () => 4 });",
       "    for (this.handler of [() => 5]);",
+      "    [this.handler = () => 6] = [];",
+      "    [...this.handler] = [];",
+      "    for (this.handler in {});",
+      "    this.handler! = () => 7;",
+      "    (this.handler as () => number) = () => 8;",
+      "    (<() => number>this.handler) = () => 9;",
+      "    (this.handler satisfies () => number) = () => 10;",
+      "    delete this.handler;",
       "  }",
       "}",
     ),
@@ -198,6 +206,65 @@ ruleTester.run("funcorder", funcorder, {
           message:
             "function `Job.step` should be below its last caller `Job.run`",
           line: 2,
+        },
+      ],
+    },
+    {
+      code: source(
+        "class Job {",
+        "  static step() {}",
+        "  static run() {",
+        "    this.step();",
+        "  }",
+        "}",
+      ),
+      errors: [
+        {
+          message:
+            "function `Job.step` should be below its last caller `Job.run`",
+          line: 2,
+        },
+      ],
+    },
+    {
+      code: source(
+        "class Job {",
+        "  step() {}",
+        "  handle = (() => {",
+        "    this.step();",
+        "  }) satisfies () => void;",
+        "}",
+      ),
+      errors: [
+        {
+          message:
+            "function `Job.step` should be below its last caller `Job.handle`",
+          line: 2,
+        },
+      ],
+    },
+    {
+      code: source(
+        "class Job {",
+        "  step() {}",
+        "  items = () => [];",
+        "  run() {",
+        "    let next;",
+        "    next = this.step;",
+        "    for (const item of this.items);",
+        "  }",
+        "}",
+      ),
+      errors: [
+        {
+          message:
+            "function `Job.step` should be below its last caller `Job.run`",
+          line: 2,
+        },
+        {
+          message:
+            "function `Job.items` should be below its last caller `Job.run`",
+          line: 3,
         },
       ],
     },

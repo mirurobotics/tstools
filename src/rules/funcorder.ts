@@ -13,7 +13,7 @@ type ClassNode = Extract<Rule.Node, { type: "ClassDeclaration" }>;
 
 interface FreeFunction {
   kind: "function";
-  key: string;
+  name: string;
   declaration: Rule.Node;
   node: FunctionNode;
   callees: Set<Definition>;
@@ -33,8 +33,15 @@ export type Definition = FreeFunction | Method;
 
 type NodeIndex = Map<Scope.Scope["block"], Definition>;
 
+const DEFAULT_EXPORT = "default";
 const EXPORTS = new Set(["ExportDefaultDeclaration", "ExportNamedDeclaration"]);
 const THIS_MEMBER = "MemberExpression[object.type='ThisExpression']";
+const TYPE_WRAPPERS: ReadonlySet<string> = new Set([
+  "TSAsExpression",
+  "TSNonNullExpression",
+  "TSSatisfiesExpression",
+  "TSTypeAssertion",
+]);
 const WRITE_PARENTS = new Set(["ArrayPattern", "RestElement"]);
 const WRITE_LEFTS = new Set([
   "AssignmentExpression",
@@ -81,7 +88,7 @@ export const funcorder: Rule.RuleModule = {
           context.report({
             node: callee.node,
             messageId: "misplaced",
-            data: { callee: label(callee), caller: label(caller) },
+            data: { callee: callee.name, caller: caller.name },
           });
         }
       },
@@ -90,14 +97,14 @@ export const funcorder: Rule.RuleModule = {
 };
 
 function toDefinition(node: FunctionNode): Definition | undefined {
-  const { parent } = node;
+  const { parent } = outermostAssertion(node);
   if (
-    parent.type === "MethodDefinition" ||
-    parent.type === "PropertyDefinition"
+    parent?.type === "MethodDefinition" ||
+    parent?.type === "PropertyDefinition"
   ) {
     return methodDefinition(node, parent);
   }
-  return freeFunction(node);
+  return freeFunction(node, parent);
 }
 
 function methodDefinition(
@@ -113,21 +120,26 @@ function methodDefinition(
   return { kind: "method", key, name, owner, member, node, callees: new Set() };
 }
 
-function freeFunction(node: FunctionNode): FreeFunction | undefined {
-  const declaration =
-    node.type === "FunctionDeclaration"
-      ? node
-      : outermostAssertion(node).parent;
-  const key = topLevelName(declaration);
-  if (declaration === null || key === undefined) {
+function freeFunction(
+  node: FunctionNode,
+  parent: Rule.Node | null,
+): FreeFunction | undefined {
+  const declaration = node.type === "FunctionDeclaration" ? node : parent;
+  const name = topLevelName(declaration);
+  if (declaration === null || name === undefined) {
     return undefined;
   }
-  return { kind: "function", key, declaration, node, callees: new Set() };
+  return { kind: "function", name, declaration, node, callees: new Set() };
 }
 
 function topLevelName(declaration: Rule.Node | null): string | undefined {
+  if (declaration?.type === "ExportDefaultDeclaration") {
+    return DEFAULT_EXPORT;
+  }
   if (declaration?.type === "FunctionDeclaration") {
-    return isTopLevel(declaration.parent) ? declaration.id?.name : undefined;
+    return isTopLevel(declaration.parent)
+      ? (declaration.id?.name ?? DEFAULT_EXPORT)
+      : undefined;
   }
   if (
     declaration?.type !== "VariableDeclarator" ||
@@ -178,12 +190,25 @@ function readReferences(
   if (definition.kind === "method") {
     return [];
   }
-  const { declaration, key } = definition;
+  const { declaration, name } = definition;
   return sourceCode
     .getDeclaredVariables(declaration)
-    .filter((variable) => variable.name === key)
+    .filter((variable) => variable.name === name)
     .flatMap((variable) => variable.references)
-    .filter((reference) => reference.isRead());
+    .filter((reference) => isValueRead(sourceCode, reference));
+}
+
+function isValueRead(
+  sourceCode: SourceCode,
+  reference: Scope.Reference,
+): boolean {
+  const { identifier } = reference;
+  if (identifier.type !== "Identifier") {
+    return reference.isRead();
+  }
+  const ancestors: { type: string }[] = sourceCode.getAncestors(identifier);
+  const user = ancestors.findLast(({ type }) => type !== "TSQualifiedName");
+  return reference.isRead() && user?.type !== "TSTypeQuery";
 }
 
 function callerOf(
@@ -205,12 +230,23 @@ function addMemberCallees(
   members: MemberNode[],
 ): void {
   for (const member of members) {
-    const receiver = receiverOf(member.parent);
-    const caller = receiver === null ? undefined : byNode.get(receiver);
+    const caller = memberCaller(byNode, member);
+    if (caller === undefined) {
+      continue;
+    }
     for (const callee of methodsNamed(definitions, caller, member)) {
-      caller?.callees.add(callee);
+      caller.callees.add(callee);
     }
   }
+}
+
+function memberCaller(
+  byNode: NodeIndex,
+  member: MemberNode,
+): Method | undefined {
+  const receiver = receiverOf(member.parent);
+  const caller = receiver === null ? undefined : byNode.get(receiver);
+  return caller?.kind === "method" ? caller : undefined;
 }
 
 function receiverOf(node: Rule.Node | null): Rule.Node | null {
@@ -219,18 +255,18 @@ function receiverOf(node: Rule.Node | null): Rule.Node | null {
 
 function isReceiver(node: Rule.Node): boolean {
   if (node.type === "ArrowFunctionExpression") {
-    return node.parent.type === "PropertyDefinition";
+    return outermostAssertion(node).parent?.type === "PropertyDefinition";
   }
   return RECEIVERS.has(node.type);
 }
 
 function methodsNamed(
   definitions: Definition[],
-  caller: Definition | undefined,
+  caller: Method,
   member: MemberNode,
 ): Definition[] {
   const key = memberName(member);
-  if (caller?.kind !== "method" || key === undefined || isWritten(member)) {
+  if (key === undefined || isWritten(member)) {
     return [];
   }
   return definitions.filter(
@@ -258,23 +294,30 @@ function memberName(node: ClassMember | MemberNode): string | undefined {
 }
 
 function isWritten(member: MemberNode): boolean {
-  const { parent } = member;
-  if (parent.type === "Property") {
-    return parent.parent.type === "ObjectPattern" && parent.value === member;
+  const target = writeTarget(member);
+  const { parent } = target;
+  if (parent?.type === "UnaryExpression") {
+    return parent.operator === "delete";
   }
-  if (parent.type === "AssignmentExpression" && parent.operator !== "=") {
+  if (parent?.type === "Property") {
+    return parent.parent.type === "ObjectPattern" && parent.value === target;
+  }
+  if (parent?.type === "AssignmentExpression" && parent.operator !== "=") {
     return false;
   }
-  if (WRITE_LEFTS.has(parent.type)) {
-    return "left" in parent && parent.left === member;
+  if (parent !== null && WRITE_LEFTS.has(parent.type)) {
+    return "left" in parent && parent.left === target;
   }
-  return WRITE_PARENTS.has(parent.type);
+  return parent !== null && WRITE_PARENTS.has(parent.type);
+}
+
+function writeTarget(node: Rule.Node): Rule.Node {
+  const { parent } = node;
+  return parent !== null && TYPE_WRAPPERS.has(parent.type)
+    ? writeTarget(parent)
+    : node;
 }
 
 function isPlainMethod(member: ClassMember): boolean {
   return member.type === "PropertyDefinition" || member.kind === "method";
-}
-
-function label(definition: Definition): string {
-  return definition.kind === "method" ? definition.name : definition.key;
 }
