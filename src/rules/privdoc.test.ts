@@ -20,6 +20,14 @@ function source(...lines: string[]): string {
   return lines.join("\n");
 }
 
+function diamonds(depth: number): string[] {
+  const lines: string[] = [];
+  for (let level = 0; level < depth; level += 1) {
+    lines.push(`const v${level + 1} = [v${level}, v${level}];`);
+  }
+  return lines;
+}
+
 ruleTester.run("privdoc", privdoc, {
   valid: [
     source("/** Runs the job. */", "export function run() {}"),
@@ -159,6 +167,10 @@ ruleTester.run("privdoc", privdoc, {
         "const first = second;",
         "const second = first;",
       ),
+      errors: [outsideApi(1)],
+    },
+    {
+      code: source("/** Base. */", "const v0 = 0;", ...diamonds(40)),
       errors: [outsideApi(1)],
     },
     {
