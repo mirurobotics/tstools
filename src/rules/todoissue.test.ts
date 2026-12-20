@@ -31,6 +31,7 @@ ruleTester.run("todoissue", todoissue, {
     source("// TODO, it signals intent.", "// TODO. Not one."),
     source("/**", " * TODO: fix", " * See https://a.io/7", " */"),
     source("/* TODO: fix */", "// https://a.io/8"),
+    source("/* a", "   TODO: fix */", "// https://a.io/10"),
     'const note = "TODO: fix";',
   ],
   invalid: [
@@ -52,7 +53,7 @@ ruleTester.run("todoissue", todoissue, {
     },
     {
       code: "/* TODO: fix */",
-      errors: [todo(1)],
+      errors: [{ ...todo(1), endLine: 1 }],
     },
     {
       code: source("// TODO: support https:// URLs", "// and http://localhost"),
@@ -79,6 +80,14 @@ ruleTester.run("todoissue", todoissue, {
       errors: [todo(1, 9)],
     },
     {
+      code: source("/* TODO: fix */ call();", "// https://a.io/11"),
+      errors: [todo(1)],
+    },
+    {
+      code: source("// TODO: fix", "call(); // https://a.io/12"),
+      errors: [todo(1)],
+    },
+    {
       code: source("// TODO fix it", "// FIXME"),
       errors: [
         todo(1),
@@ -87,7 +96,10 @@ ruleTester.run("todoissue", todoissue, {
     },
     {
       code: source("/**", " * - TODO: b", " * TODO: c", " */"),
-      errors: [todo(2), todo(3)],
+      errors: [
+        { ...todo(2), endLine: 2, endColumn: 13 },
+        { ...todo(3), endLine: 3, endColumn: 11 },
+      ],
     },
   ],
 });

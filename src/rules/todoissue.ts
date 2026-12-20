@@ -94,12 +94,8 @@ function isOwnLine(sourceCode: SourceCode, comment: Comment): boolean {
 }
 
 function commentLines(sourceCode: SourceCode, comment: Comment): CommentLine[] {
-  const { start, end } = sourceCode.getLoc(comment);
   return commentTexts(comment).map((text, index) => ({
-    loc: {
-      start: index === 0 ? start : { line: start.line + index, column: 0 },
-      end,
-    },
+    loc: lineLocation(sourceCode, comment, index),
     text: text.replace(LEADING_BULLETS, ""),
   }));
 }
@@ -108,6 +104,20 @@ function commentTexts(comment: Comment): string[] {
   return comment.type === "Line"
     ? [comment.value.replace(LEADING_SLASHES, "")]
     : comment.value.split(LINE_BREAK);
+}
+
+function lineLocation(
+  sourceCode: SourceCode,
+  comment: Comment,
+  index: number,
+): AST.SourceLocation {
+  const { start, end } = sourceCode.getLoc(comment);
+  const line = start.line + index;
+  const lineEnd = { line, column: sourceCode.lines[line - 1]?.length ?? 0 };
+  return {
+    start: line === start.line ? start : { line, column: 0 },
+    end: line === end.line ? end : lineEnd,
+  };
 }
 
 function unlinkedMarkers(lines: CommentLine[]): Marker[] {
