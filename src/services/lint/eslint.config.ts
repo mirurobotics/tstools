@@ -9,7 +9,7 @@ import { miruConfig } from "../../rules/plugin.js";
 
 const IMPORT_GROUPS = [
   ["^\\u0000"],
-  ["^node:", `^(${builtinModules.join("|")})(/|$)`],
+  ["^node:", `^(${builtinModules.join("|")})(/|\\u0000|$)`],
   ["^@?\\w"],
   ["^", "^\\."],
 ];
