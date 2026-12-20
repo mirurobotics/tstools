@@ -127,6 +127,20 @@ ruleTester.run("testskip", testskip, {
       source('import { it } from "vitest";', 'it.skip("runs", () => {});'),
       "it.skip",
     ),
+    flagged(
+      source(
+        'import { it } from "vitest";',
+        'it("runs", (ctx) => ctx.skip());',
+      ),
+      "ctx.skip",
+    ),
+    flagged(
+      source(
+        'import { test } from "vitest";',
+        'test("runs", ({ skip }) => skip());',
+      ),
+      "skip",
+    ),
     {
       code: 'it.skip("runs", (ctx) => ctx.skip());',
       errors: [skipped("it.skip"), skipped("ctx.skip")],
