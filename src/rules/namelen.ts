@@ -131,11 +131,11 @@ function definitionLimit(
   scope: Scope.Scope,
   definition: Scope.Definition,
 ): number | undefined {
+  if (isAmbient(sourceCode, definition.name)) {
+    return undefined;
+  }
   const property = parameterProperty(sourceCode, definition.name);
-  if (
-    isAmbient(sourceCode, definition.name) ||
-    (property !== undefined && isOverride(property))
-  ) {
+  if (property !== undefined && isOverride(property)) {
     return undefined;
   }
   if (ITEM_DEFINITIONS.has(definition.type)) {
