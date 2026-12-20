@@ -39,6 +39,9 @@ ruleTester.run("doclen", doclen, {
     source("/**", " * @module", " * Jobs.", " */"),
     source("/**", " * @fileoverview", " * Jobs.", " */"),
     source("/**", " * @file Jobs.", " * Runs them.", " */"),
+    source("/**", " * @fileOverview Jobs.", " * Runs them.", " */"),
+    source("/**", " * @overview Jobs.", " * Runs them.", " */"),
+    source("/**", " * Jobs.", " *", " * @packageDocumentation", " */"),
     source(
       "function run() {",
       "  /**",
