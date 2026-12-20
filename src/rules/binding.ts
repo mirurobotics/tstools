@@ -44,7 +44,7 @@ export function isTypeWrapper<T extends { type: string }>(
   return TYPE_WRAPPERS.has(node?.type ?? "");
 }
 
-export function staticName(node: Keyed): string | undefined {
+export function identifierKeyName(node: Keyed): string | undefined {
   const key = propertyKey(node);
   if (node.computed || key.type !== "Identifier") {
     return undefined;

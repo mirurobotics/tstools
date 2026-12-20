@@ -1,7 +1,7 @@
 import type { Rule } from "eslint";
 
 import type { TypeWrapper } from "./binding.js";
-import { isTypeWrapper, staticName } from "./binding.js";
+import { identifierKeyName, isTypeWrapper } from "./binding.js";
 import { EQUALITY_MATCHERS, isAssert, isExpect } from "./expect.js";
 
 type Call = Extract<Rule.Node, { type: "CallExpression" }>;
@@ -71,7 +71,7 @@ function assertedValue(node: Call): Operand | undefined {
   if (callee.type !== "MemberExpression") {
     return undefined;
   }
-  const method = staticName(callee);
+  const method = identifierKeyName(callee);
   if (method === undefined) {
     return undefined;
   }

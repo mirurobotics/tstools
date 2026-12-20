@@ -1,7 +1,7 @@
 import type { Rule } from "eslint";
 
 import type { TypeWrapper } from "./binding.js";
-import { isTypeWrapper, propertyKey, staticName } from "./binding.js";
+import { identifierKeyName, isTypeWrapper, propertyKey } from "./binding.js";
 import { isAssert, isExpect } from "./expect.js";
 
 type Call = Extract<Rule.Node, { type: "CallExpression" }>;
@@ -63,7 +63,7 @@ function messageTexts(node: Call): (Argument | Call)[] {
   if (callee.type !== "MemberExpression") {
     return [];
   }
-  const method = staticName(callee);
+  const method = identifierKeyName(callee);
   if (method === undefined) {
     return [];
   }
@@ -163,7 +163,9 @@ function isMessageEntry(entry: Entry): boolean {
 }
 
 function isMessageKey(node: Member | Property): boolean {
-  return staticName(node) === "message" || isMessageString(propertyKey(node));
+  return (
+    identifierKeyName(node) === "message" || isMessageString(propertyKey(node))
+  );
 }
 
 function isMessageString(node: Argument | Key): boolean {

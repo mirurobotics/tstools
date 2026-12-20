@@ -1,6 +1,10 @@
 import type { JSSyntaxElement, Rule, Scope, SourceCode } from "eslint";
 
-import { isImportedOrGlobal, isTypeWrapper, staticName } from "./binding.js";
+import {
+  identifierKeyName,
+  isImportedOrGlobal,
+  isTypeWrapper,
+} from "./binding.js";
 import { rootCallee } from "./describe.js";
 
 type Member = Extract<Rule.Node, { type: "MemberExpression" }>;
@@ -99,7 +103,7 @@ function destructuredSkips(pattern: Pattern): Skip[] {
 }
 
 function isSkipProperty(property: PatternProperty): boolean {
-  return property.type === "Property" && staticName(property) === SKIP;
+  return property.type === "Property" && identifierKeyName(property) === SKIP;
 }
 
 function memberSkips(
@@ -131,14 +135,14 @@ function isSkipAccess(
   if (member?.type !== "MemberExpression" || member.object !== object) {
     return false;
   }
-  return staticName(member) === SKIP;
+  return identifierKeyName(member) === SKIP;
 }
 
 function modifierName(
   sourceCode: SourceCode,
   member: Member,
 ): string | undefined {
-  const modifier = staticName(member);
+  const modifier = identifierKeyName(member);
   if (modifier === undefined || !SKIP_MODIFIERS.has(modifier)) {
     return undefined;
   }

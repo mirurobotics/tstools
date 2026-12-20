@@ -1,6 +1,6 @@
 import type { Rule } from "eslint";
 
-import { staticName } from "./binding.js";
+import { identifierKeyName } from "./binding.js";
 
 type Callee = Extract<Rule.Node, { type: "CallExpression" }>["callee"];
 type Identifier = Extract<Callee, { type: "Identifier" }>;
@@ -14,7 +14,9 @@ export function isExpect(node: Callee): boolean {
   if (node.type !== "MemberExpression") {
     return false;
   }
-  return staticName(node) === "soft" && isIdentifier(node.object, "expect");
+  return (
+    identifierKeyName(node) === "soft" && isIdentifier(node.object, "expect")
+  );
 }
 
 export function isAssert(node: Callee): node is Identifier {
