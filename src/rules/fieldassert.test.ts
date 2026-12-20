@@ -59,6 +59,25 @@ ruleTester.run("fieldassert", fieldassert, {
   invalid: [
     {
       code: source(
+        "function outer() {",
+        "  expect(req.a).toBe(1);",
+        "  expect(req.b).toBe(1);",
+        "  items.forEach(() => {});",
+        "  expect(req.c).toBe(1);",
+        "  expect(req.d).toBe(1);",
+        "}",
+      ),
+      errors: [tooMany("req", 4, 2)],
+    },
+    {
+      code: source(
+        expects("req.a", "req.b", "req.c", "req.d"),
+        expects("res.a", "res.b", "res.c", "res.d"),
+      ),
+      errors: [tooMany("req", 4, 1), tooMany("res", 4, 5)],
+    },
+    {
+      code: source(
         'it("reads", () => {',
         expects("req.a", "req.b", "req.c", "req.d", "req.e"),
         "});",
