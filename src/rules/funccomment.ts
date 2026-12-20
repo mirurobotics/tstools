@@ -1,10 +1,10 @@
 import type { Rule, SourceCode } from "eslint";
 
 import {
+  type Comment,
   isContinuation,
   isDirective,
   isInBody,
-  type Comment,
 } from "./comments.js";
 
 export const funccomment: Rule.RuleModule = {

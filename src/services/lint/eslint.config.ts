@@ -1,14 +1,30 @@
+import { builtinModules } from "node:module";
+
 import js from "@eslint/js";
 import { defineConfig, globalIgnores } from "eslint/config";
+import simpleImportSort from "eslint-plugin-simple-import-sort";
 import tseslint from "typescript-eslint";
 
 import { miruConfig } from "../../rules/plugin.js";
+
+const IMPORT_GROUPS = [
+  ["^\\u0000"],
+  ["^node:", `^(${builtinModules.join("|")})(/|$)`],
+  ["^@?\\w"],
+  ["^", "^\\."],
+];
 
 export default defineConfig(
   globalIgnores(["dist/", "coverage/"]),
   js.configs.recommended,
   tseslint.configs.recommended,
   miruConfig,
+  {
+    plugins: { "simple-import-sort": simpleImportSort },
+    rules: {
+      "simple-import-sort/imports": ["error", { groups: IMPORT_GROUPS }],
+    },
+  },
   {
     rules: {
       "max-lines": [
