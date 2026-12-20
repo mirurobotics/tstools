@@ -53,7 +53,7 @@ export const namelen: Rule.RuleModule = {
       TSAbstractPropertyDefinition: checkMember,
       TSMethodSignature: checkMember,
       TSPropertySignature: checkMember,
-      "Program:exit": (): void => {
+      Program: (): void => {
         checkBindings(context);
       },
     };
