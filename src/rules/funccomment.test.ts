@@ -22,6 +22,7 @@ ruleTester.run("funccomment", funccomment, {
     source("class Job {", "  // Retries left.", "  retries = 3;", "}"),
     source("const config = {", "  // Seconds.", "  timeout: 5,", "};"),
     source("const run = () =>", "  // Start.", "  call();"),
+    source("function run(", "  // Job id.", "  id: string,", ") {}"),
     source(
       "function log() {",
       "  // eslint-disable-next-line no-console",
@@ -103,6 +104,38 @@ ruleTester.run("funccomment", funccomment, {
         { messageId: "inBody", line: 2 },
         { messageId: "inBody", line: 3 },
       ],
+    },
+    {
+      code: source(
+        "function run() {",
+        "  /* First,",
+        "     second. */",
+        "  // Third.",
+        "  call();",
+        "}",
+      ),
+      errors: [{ messageId: "inBody", line: 2 }],
+    },
+    {
+      code: source(
+        "function run() {",
+        "  // Start.",
+        "  /* Now. */ call();",
+        "}",
+      ),
+      errors: [
+        { messageId: "inBody", line: 2 },
+        { messageId: "inBody", line: 3 },
+      ],
+    },
+    {
+      code: source(
+        "function run() {",
+        "  // eslint can't see this is narrowed.",
+        "  call();",
+        "}",
+      ),
+      errors: [{ messageId: "inBody", line: 2 }],
     },
     {
       code: source("const run = () => {", "  /* Start. */", "  call();", "};"),

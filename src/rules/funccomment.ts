@@ -4,7 +4,8 @@ import { isDescribeCallback } from "./describe.js";
 
 type Comment = ReturnType<SourceCode["getAllComments"]>[number];
 
-const DIRECTIVE = /^\s*(?:eslint\b|@ts-|prettier-ignore)/u;
+const DIRECTIVE = /^\s*(?:eslint-disable|eslint-enable|@ts-|prettier-ignore)/u;
+const CONFIG_DIRECTIVE = /^\s*eslint\s/u;
 
 export const funccomment: Rule.RuleModule = {
   meta: {
@@ -25,7 +26,10 @@ export const funccomment: Rule.RuleModule = {
       },
       "Program:exit": (): void => {
         const { sourceCode } = context;
-        for (const comment of reportedComments(sourceCode, bodies)) {
+        const inBody = new Set(
+          bodies.flatMap((body) => sourceCode.getCommentsInside(body)),
+        );
+        for (const comment of reportedComments(sourceCode, inBody)) {
           context.report({
             loc: sourceCode.getLoc(comment),
             messageId: "inBody",
@@ -38,12 +42,12 @@ export const funccomment: Rule.RuleModule = {
 
 function reportedComments(
   sourceCode: SourceCode,
-  bodies: Rule.Node[],
+  inBody: Set<Comment>,
 ): Comment[] {
   const reported: Comment[] = [];
   let above: Comment | undefined;
   for (const comment of sourceCode.getAllComments()) {
-    if (isDirective(comment) || !isInBody(sourceCode, comment, bodies)) {
+    if (isDirective(comment) || !inBody.has(comment)) {
       continue;
     }
     if (!isContinuation(sourceCode, above, comment)) {
@@ -55,19 +59,10 @@ function reportedComments(
 }
 
 function isDirective(comment: Comment): boolean {
-  return DIRECTIVE.test(comment.value);
-}
-
-function isInBody(
-  sourceCode: SourceCode,
-  comment: Comment,
-  bodies: Rule.Node[],
-): boolean {
-  const [start] = sourceCode.getRange(comment);
-  return bodies.some((body) => {
-    const [open, close] = sourceCode.getRange(body);
-    return open < start && start < close;
-  });
+  return (
+    DIRECTIVE.test(comment.value) ||
+    (comment.type === "Block" && CONFIG_DIRECTIVE.test(comment.value))
+  );
 }
 
 function isContinuation(
