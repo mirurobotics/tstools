@@ -9,4 +9,14 @@ export default defineConfig(
   js.configs.recommended,
   tseslint.configs.recommended,
   miruConfig,
+  {
+    rules: {
+      "max-lines": [
+        "error",
+        { max: 300, skipBlankLines: true, skipComments: true },
+      ],
+      "max-depth": ["error", { max: 2 }],
+      "id-length": ["error", { min: 1, max: 30, properties: "never" }],
+    },
+  },
 );
