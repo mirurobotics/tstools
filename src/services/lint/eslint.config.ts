@@ -16,6 +16,7 @@ export default defineConfig(
         { max: 300, skipBlankLines: true, skipComments: true },
       ],
       "max-depth": ["error", { max: 2 }],
+      "no-throw-literal": "error",
     },
   },
 );
