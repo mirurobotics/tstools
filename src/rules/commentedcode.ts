@@ -1,7 +1,7 @@
 import { type AST, type Rule, SourceCode } from "eslint";
 import tseslint from "typescript-eslint";
 
-import { type Comment, commentRuns } from "./comments.js";
+import { type Comment, commentRuns, commentText } from "./comments.js";
 
 type Statement = AST.Program["body"][number];
 
@@ -9,7 +9,6 @@ interface Parser {
   parseForESLint(text: string, options: { filePath: string }): { ast: unknown };
 }
 
-const LEADING_SLASHES = /^\/+/u;
 const CODE_END = /[;}]$/u;
 const BARE_VALUES = new Set(["Identifier", "Literal"]);
 const parser: Parser = tseslint.parser;
@@ -39,13 +38,7 @@ export const commentedcode: Rule.RuleModule = {
 };
 
 function runText(run: Comment[]): string {
-  return run
-    .map((comment) =>
-      comment.type === "Line"
-        ? comment.value.replace(LEADING_SLASHES, "")
-        : comment.value,
-    )
-    .join("\n");
+  return run.map(commentText).join("\n");
 }
 
 function isCode(text: string, filePath: string): boolean {

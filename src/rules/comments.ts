@@ -14,6 +14,7 @@ const FUNCTION_TYPES = new Set([
 ]);
 const TOOL_DIRECTIVE =
   /^[/*]*\s*(?:@ts-|prettier-ignore(?:\s|$)|(?:c8|istanbul|v8) ignore\b)/u;
+const LEADING_SLASHES = /^\/+/u;
 const LINE_LABELS = new Set([
   "eslint-disable-line",
   "eslint-disable-next-line",
@@ -29,11 +30,14 @@ const BLOCK_LABELS = new Set([
   "globals",
 ]);
 
-export function commentRuns(sourceCode: SourceCode): Comment[][] {
+export function commentRuns(
+  sourceCode: SourceCode,
+  keep: (comment: Comment) => boolean = () => true,
+): Comment[][] {
   const runs: Comment[][] = [];
   let run: Comment[] = [];
   let above: Comment | undefined;
-  for (const comment of sourceCode.getAllComments()) {
+  for (const comment of sourceCode.getAllComments().filter(keep)) {
     if (!isContinuation(sourceCode, above, comment)) {
       run = [];
       runs.push(run);
@@ -61,7 +65,7 @@ export function leadingRun(sourceCode: SourceCode, node: Rule.Node): Comment[] {
   return run;
 }
 
-export function isContinuation(
+function isContinuation(
   sourceCode: SourceCode,
   above: Comment | undefined,
   below: Comment,
@@ -97,6 +101,12 @@ function isOwnLine(sourceCode: SourceCode, comment: Comment): boolean {
   }
   const after = sourceCode.getTokenAfter(comment, { includeComments: true });
   return after === null || sourceCode.getLoc(after).start.line > end.line;
+}
+
+export function commentText(comment: Comment): string {
+  return comment.type === "Line"
+    ? comment.value.replace(LEADING_SLASHES, "")
+    : comment.value;
 }
 
 export function isDirective(comment: Comment): boolean {
