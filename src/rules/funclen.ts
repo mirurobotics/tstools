@@ -133,12 +133,12 @@ function countBodyLines(
   const lines = new Set<number>();
   for (const { loc } of sourceCode.getTokens(body)) {
     for (let line = loc.start.line; line <= loc.end.line; line++) {
-      if (line > start.line && line < end.line && !skipped.has(line)) {
-        lines.add(line);
-      }
+      lines.add(line);
     }
   }
-  return lines.size;
+  return [...lines].filter(
+    (line) => line > start.line && line < end.line && !skipped.has(line),
+  ).length;
 }
 
 function functionLabel(node: FunctionNode): string {
