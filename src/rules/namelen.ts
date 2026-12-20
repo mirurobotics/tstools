@@ -4,8 +4,8 @@ import {
   isAmbient,
   isDeclarationFile,
   isModuleScope,
-  isParameterProperty,
   isShorthandField,
+  parameterProperty,
 } from "./binding.js";
 
 const MAX_CHARS = 30;
@@ -38,15 +38,7 @@ export const namelen: Rule.RuleModule = {
     if (isDeclarationFile(context.filename)) {
       return {};
     }
-    const checkMember = (node: Rule.Node): void => {
-      if (isOverride(node) || isAmbient(context.sourceCode, node)) {
-        return;
-      }
-      const name = memberName(node);
-      if (name !== undefined) {
-        checkName(context, name, MAX_CHARS);
-      }
-    };
+    const checkMember = memberChecker(context);
     return {
       AccessorProperty: checkMember,
       MethodDefinition: checkMember,
@@ -63,8 +55,24 @@ export const namelen: Rule.RuleModule = {
   },
 };
 
-function isOverride(node: Rule.Node): boolean {
-  return "override" in node && node.override === true;
+function memberChecker(context: Rule.RuleContext): (node: Rule.Node) => void {
+  const checkedMembers = new Map<Rule.Node | null, Set<string>>();
+  return (node) => {
+    if (isOverride(node) || isAmbient(context.sourceCode, node)) {
+      return;
+    }
+    const name = memberName(node);
+    if (name === undefined) {
+      return;
+    }
+    const checked = checkedMembers.get(node.parent) ?? new Set<string>();
+    checkedMembers.set(node.parent, checked);
+    const key = memberKey(node, name);
+    if (!checked.has(key)) {
+      checked.add(key);
+      checkName(context, name, MAX_CHARS);
+    }
+  };
 }
 
 function memberName(node: Rule.Node): Name | undefined {
@@ -75,6 +83,11 @@ function memberName(node: Rule.Node): Name | undefined {
   return key.type === "Identifier" || key.type === "PrivateIdentifier"
     ? key
     : undefined;
+}
+
+function memberKey(node: Rule.Node, name: Name): string {
+  const isStatic = "static" in node && node.static === true;
+  return `${String(isStatic)} ${name.type} ${name.name}`;
 }
 
 function checkBindings(context: Rule.RuleContext): void {
@@ -121,6 +134,10 @@ function definitionLimit(
   if (isAmbient(sourceCode, definition.name)) {
     return undefined;
   }
+  const property = parameterProperty(sourceCode, definition.name);
+  if (property !== undefined && isOverride(property)) {
+    return undefined;
+  }
   if (ITEM_DEFINITIONS.has(definition.type)) {
     return MAX_CHARS;
   }
@@ -132,7 +149,11 @@ function definitionLimit(
   }
   const isModuleVariable =
     definition.type === "Variable" && isModuleScope(scope);
-  return isModuleVariable || isParameterProperty(sourceCode, definition.name)
+  return isModuleVariable || property !== undefined
     ? MAX_CHARS
     : MAX_LOCAL_CHARS;
+}
+
+function isOverride(node: { type: string }): boolean {
+  return "override" in node && node.override === true;
 }
