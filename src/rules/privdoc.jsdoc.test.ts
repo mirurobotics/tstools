@@ -62,7 +62,7 @@ ruleTester.run("privdoc", privdoc, {
       "class Task extends Base {}",
       "/** @implements {Runner} */",
       "class Worker {}",
-      "/** @extends Base<string> */",
+      "/** @extends Base<Map<string, number[]>> */",
       "class Queue extends Base {}",
       "/** @implements Runner */",
       "class Pool {}",
