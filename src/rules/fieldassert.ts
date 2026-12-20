@@ -4,8 +4,17 @@ type Call = Extract<Rule.Node, { type: "CallExpression" }>;
 type Operand = Call["arguments"][number] | Call["callee"] | TypeWrapper;
 
 interface TypeWrapper {
-  type: "TSAsExpression" | "TSNonNullExpression" | "TSSatisfiesExpression";
+  type:
+    | "TSAsExpression"
+    | "TSNonNullExpression"
+    | "TSSatisfiesExpression"
+    | "TSTypeAssertion";
   expression: Operand;
+}
+
+interface Tally {
+  first: Call;
+  count: number;
 }
 
 const MAX_FIELD_ASSERTS = 3;
@@ -24,14 +33,14 @@ export const fieldassert: Rule.RuleModule = {
     },
   },
   create(context) {
-    const receiverStack: Map<string, Call[]>[] = [];
+    const receiverStack: Map<string, Tally>[] = [];
     const enter = (): void => {
       receiverStack.push(new Map());
     };
     const exit = (): void => {
       reportReceivers(
         context,
-        receiverStack.pop() ?? new Map<string, Call[]>(),
+        receiverStack.pop() ?? new Map<string, Tally>(),
       );
     };
     return {
@@ -41,7 +50,11 @@ export const fieldassert: Rule.RuleModule = {
         const receiver = assertedReceiver(node);
         const receivers = receiverStack.at(-1);
         if (receiver !== undefined && receivers !== undefined) {
-          receivers.set(receiver, [...(receivers.get(receiver) ?? []), node]);
+          const tally = receivers.get(receiver);
+          receivers.set(receiver, {
+            first: tally?.first ?? node,
+            count: (tally?.count ?? 0) + 1,
+          });
         }
       },
       ":function:exit": exit,
@@ -81,6 +94,7 @@ function rootReceiver(node: Operand, hasField: boolean): string | undefined {
     case "TSAsExpression":
     case "TSNonNullExpression":
     case "TSSatisfiesExpression":
+    case "TSTypeAssertion":
       return rootReceiver(node.expression, hasField);
     case "AwaitExpression":
     case "UnaryExpression":
@@ -96,15 +110,14 @@ function rootReceiver(node: Operand, hasField: boolean): string | undefined {
 
 function reportReceivers(
   context: Rule.RuleContext,
-  receivers: Map<string, Call[]>,
+  receivers: Map<string, Tally>,
 ): void {
-  for (const [receiver, calls] of receivers) {
-    const [first] = calls;
-    if (first !== undefined && calls.length > MAX_FIELD_ASSERTS) {
+  for (const [receiver, { first, count }] of receivers) {
+    if (count > MAX_FIELD_ASSERTS) {
       context.report({
         node: first,
         messageId: "tooMany",
-        data: { receiver, count: calls.length, max: MAX_FIELD_ASSERTS },
+        data: { receiver, count, max: MAX_FIELD_ASSERTS },
       });
     }
   }

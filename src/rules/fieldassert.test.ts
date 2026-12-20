@@ -122,6 +122,10 @@ ruleTester.run("fieldassert", fieldassert, {
       errors: [tooMany("req", 4, 1)],
     },
     {
+      code: expects("req.a", "req.b", "req.c", "<string>req.d"),
+      errors: [tooMany("req", 4, 1)],
+    },
+    {
       code: expects("req.a", "req.b", "req.c", "await req.d"),
       errors: [tooMany("req", 4, 1)],
     },
