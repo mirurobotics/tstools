@@ -77,17 +77,6 @@ function memberName(node: Rule.Node): Name | undefined {
     : undefined;
 }
 
-function checkName(context: Rule.RuleContext, node: Name, limit: number): void {
-  const length = [...node.name].length;
-  if (length > limit) {
-    context.report({
-      node,
-      messageId: "tooLong",
-      data: { name: node.name, length, limit },
-    });
-  }
-}
-
 function checkBindings(context: Rule.RuleContext): void {
   const { sourceCode } = context;
   const variables = sourceCode.scopeManager.scopes.flatMap(
@@ -106,6 +95,17 @@ function checkBindings(context: Rule.RuleContext): void {
     if (strictest !== undefined) {
       checkName(context, strictest.name, strictest.limit);
     }
+  }
+}
+
+function checkName(context: Rule.RuleContext, node: Name, limit: number): void {
+  const length = [...node.name].length;
+  if (length > limit) {
+    context.report({
+      node,
+      messageId: "tooLong",
+      data: { name: node.name, length, limit },
+    });
   }
 }
 

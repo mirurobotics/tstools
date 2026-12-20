@@ -12,16 +12,16 @@ const ruleTester = new RuleTester({
   languageOptions: { parser: tseslint.parser },
 });
 
-function source(...lines: string[]): string {
-  return lines.join("\n");
-}
-
 function expects(...subjects: string[]): string {
   return source(...subjects.map((subject) => `expect(${subject}).toBe(1);`));
 }
 
 function repeat(line: string): string {
   return source(line, line, line, line);
+}
+
+function source(...lines: string[]): string {
+  return lines.join("\n");
 }
 
 function tooMany(

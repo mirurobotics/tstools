@@ -4,6 +4,7 @@ import { errfmt } from "./errfmt.js";
 import { fieldassert } from "./fieldassert.js";
 import { funccomment } from "./funccomment.js";
 import { funclen } from "./funclen.js";
+import { funcorder } from "./funcorder.js";
 import { mutableglobal } from "./mutableglobal.js";
 import { namelen } from "./namelen.js";
 import { todoissue } from "./todoissue.js";
@@ -14,6 +15,7 @@ const rules = {
   fieldassert,
   funccomment,
   funclen,
+  funcorder,
   mutableglobal,
   namelen,
   todoissue,

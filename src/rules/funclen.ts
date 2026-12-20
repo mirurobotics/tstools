@@ -99,7 +99,7 @@ function hasCodeAfter(sourceCode: SourceCode, literal: Rule.Node): boolean {
   return false;
 }
 
-function outermostAssertion(node: Rule.Node): Rule.Node {
+export function outermostAssertion(node: Rule.Node): Rule.Node {
   const { parent } = node;
   return parent !== null && TYPE_ASSERTIONS.has(parent.type)
     ? outermostAssertion(parent)
