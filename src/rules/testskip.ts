@@ -1,15 +1,20 @@
 import type { JSSyntaxElement, Rule, Scope, SourceCode } from "eslint";
 
-import { rootCallee } from "./describe.js";
+import { isCallbackOf, rootCallee } from "./describe.js";
 
 type Member = Extract<Rule.Node, { type: "MemberExpression" }>;
 type CallbackType = "ArrowFunctionExpression" | "FunctionExpression";
 type Callback = Extract<Rule.Node, { type: CallbackType }>;
 type Parameter = Callback["params"][number];
+type ContextParam = Extract<Parameter, { type: "Identifier" }>;
 type Pattern = Extract<Parameter, { type: "ObjectPattern" }>;
 type PatternProperty = Pattern["properties"][number];
-type Identifier = Scope.Definition["name"];
 type ReferenceIdentifier = Scope.Reference["identifier"];
+
+interface Skip {
+  node: JSSyntaxElement;
+  name: string;
+}
 
 const SKIP = "skip";
 const TEST_CALLEES = new Set(["describe", "it", "suite", "test"]);
@@ -29,18 +34,9 @@ export const testskip: Rule.RuleModule = {
     },
   },
   create(context) {
-    const contexts = new Set<Identifier>();
     const checkCallback = (node: Callback): void => {
-      const [param] = node.params;
-      if (param === undefined || !isTestCallback(node)) {
-        return;
-      }
-      if (param.type === "Identifier") {
-        contexts.add(param);
-      }
-      const property = skipProperty(param);
-      if (property !== undefined) {
-        report(context, property, SKIP);
+      for (const skip of contextSkips(context.sourceCode, node)) {
+        report(context, skip.node, skip.name);
       }
     };
     return {
@@ -52,7 +48,7 @@ export const testskip: Rule.RuleModule = {
       ArrowFunctionExpression: checkCallback,
       FunctionExpression: checkCallback,
       MemberExpression: (node: Member): void => {
-        const name = skipName(context.sourceCode, node, contexts);
+        const name = modifierName(node);
         if (name !== undefined) {
           report(context, node, name);
         }
@@ -68,35 +64,78 @@ function aliasReferences(sourceCode: SourceCode): ReferenceIdentifier[] {
     .filter((identifier) => SKIP_ALIASES.has(identifier.name));
 }
 
-function isTestCallback(node: Callback): boolean {
-  const { parent } = node;
-  if (parent.type !== "CallExpression" || CALL_TYPES.has(parent.callee.type)) {
-    return false;
+function contextSkips(sourceCode: SourceCode, callback: Callback): Skip[] {
+  const [param] = callback.params;
+  if (param === undefined || !isTestCallback(callback)) {
+    return [];
   }
-  const root = rootCallee(parent.callee);
-  return root.type === "Identifier" && CONTEXT_CALLEES.has(root.name);
+  switch (param.type) {
+    case "ObjectPattern":
+      return destructuredSkips(param);
+    case "Identifier":
+      return memberSkips(sourceCode, callback, param);
+    default:
+      return [];
+  }
 }
 
-function skipProperty(param: Parameter): PatternProperty | undefined {
-  if (param.type !== "ObjectPattern") {
-    return undefined;
-  }
-  return param.properties.find(
-    (property) =>
-      property.type === "Property" &&
-      !property.computed &&
-      property.key.type === "Identifier" &&
-      property.key.name === SKIP,
+function isTestCallback(node: Callback): boolean {
+  return (
+    node.parent.type === "CallExpression" &&
+    !CALL_TYPES.has(node.parent.callee.type) &&
+    isCallbackOf(node, CONTEXT_CALLEES)
   );
 }
 
-function skipName(
+function destructuredSkips(pattern: Pattern): Skip[] {
+  const properties = pattern.properties.filter(isSkipProperty);
+  return properties.map((property) => ({ node: property, name: SKIP }));
+}
+
+function isSkipProperty(property: PatternProperty): boolean {
+  return (
+    property.type === "Property" &&
+    !property.computed &&
+    property.key.type === "Identifier" &&
+    property.key.name === SKIP
+  );
+}
+
+function memberSkips(
   sourceCode: SourceCode,
-  member: Member,
-  contexts: ReadonlySet<Identifier>,
-): string | undefined {
-  const { object, property } = member;
-  const root = rootCallee(object);
+  callback: Callback,
+  param: ContextParam,
+): Skip[] {
+  const name = `${param.name}.${SKIP}`;
+  return sourceCode
+    .getDeclaredVariables(callback)
+    .filter((variable) => variable.identifiers.includes(param))
+    .flatMap((variable) => variable.references)
+    .map((reference) => reference.identifier)
+    .filter((identifier) => isSkipAccess(sourceCode, identifier))
+    .map((identifier) => ({ node: identifier, name }));
+}
+
+function isSkipAccess(
+  sourceCode: SourceCode,
+  identifier: ReferenceIdentifier,
+): boolean {
+  if (identifier.type !== "Identifier") {
+    return false;
+  }
+  const parent = sourceCode.getAncestors(identifier).at(-1);
+  return (
+    parent?.type === "MemberExpression" &&
+    parent.object === identifier &&
+    !parent.computed &&
+    parent.property.type === "Identifier" &&
+    parent.property.name === SKIP
+  );
+}
+
+function modifierName(member: Member): string | undefined {
+  const { property } = member;
+  const root = rootCallee(member.object);
   if (
     member.computed ||
     property.type !== "Identifier" ||
@@ -104,27 +143,9 @@ function skipName(
   ) {
     return undefined;
   }
-  const isModifier =
-    SKIP_MODIFIERS.has(property.name) && TEST_CALLEES.has(root.name);
-  const isContextSkip =
-    property.name === SKIP &&
-    object === root &&
-    isContext(sourceCode, root, contexts);
-  return isModifier || isContextSkip
+  return SKIP_MODIFIERS.has(property.name) && TEST_CALLEES.has(root.name)
     ? `${root.name}.${property.name}`
     : undefined;
-}
-
-function isContext(
-  sourceCode: SourceCode,
-  identifier: Identifier,
-  contexts: ReadonlySet<Identifier>,
-): boolean {
-  const reference = sourceCode
-    .getScope(identifier)
-    .references.find((candidate) => candidate.identifier === identifier);
-  const [binding] = reference?.resolved?.identifiers ?? [];
-  return binding !== undefined && contexts.has(binding);
 }
 
 function report(
