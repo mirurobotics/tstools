@@ -7,6 +7,7 @@ import { funclen } from "./funclen.js";
 import { funcorder } from "./funcorder.js";
 import { mutableglobal } from "./mutableglobal.js";
 import { namelen } from "./namelen.js";
+import { privdoc } from "./privdoc.js";
 import { todoissue } from "./todoissue.js";
 import { varname } from "./varname.js";
 
@@ -18,6 +19,7 @@ const rules = {
   funcorder,
   mutableglobal,
   namelen,
+  privdoc,
   todoissue,
   varname,
 };

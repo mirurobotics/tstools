@@ -59,7 +59,7 @@ export function isContinuation(
   );
 }
 
-function isOwnLine(sourceCode: SourceCode, comment: Comment): boolean {
+export function isOwnLine(sourceCode: SourceCode, comment: Comment): boolean {
   const { start, end } = sourceCode.getLoc(comment);
   const before = sourceCode.getTokenBefore(comment, { includeComments: true });
   const after = sourceCode.getTokenAfter(comment, { includeComments: true });
