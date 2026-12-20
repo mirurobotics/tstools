@@ -1,4 +1,4 @@
-import type { AST, Rule, SourceCode } from "eslint";
+import type { Rule, SourceCode } from "eslint";
 
 const MAX_LINES = 30;
 const CLOSING_PUNCTUATORS = new Set([")", "]", "}", ",", ";"]);
@@ -9,6 +9,7 @@ type FunctionType =
   "ArrowFunctionExpression" | "FunctionDeclaration" | "FunctionExpression";
 type FunctionNode = Extract<Rule.Node, { type: FunctionType }>;
 type Body = Extract<FunctionNode["body"], { type: "BlockStatement" }>;
+type Callee = Extract<Rule.Node, { type: "CallExpression" }>["callee"];
 
 export const funclen: Rule.RuleModule = {
   meta: {
@@ -33,9 +34,9 @@ export const funclen: Rule.RuleModule = {
         }
       },
       "Program:exit": (): void => {
-        const tails = literalTailLines(context.sourceCode, literals);
+        const skipped = skippedLines(context.sourceCode, literals);
         for (const node of functions) {
-          checkFunction(context, node, tails);
+          checkFunction(context, node, skipped);
         }
       },
     };
@@ -53,21 +54,31 @@ function isNested(
   );
 }
 
-function literalTailLines(
+function skippedLines(
   sourceCode: SourceCode,
   literals: Rule.Node[],
 ): Set<number> {
-  const tails = new Set<number>();
+  const skipped = blankLines(sourceCode);
   for (const literal of literals) {
     const { start, end } = sourceCode.getLoc(literal);
     for (let line = start.line + 1; line <= end.line; line++) {
-      tails.add(line);
+      skipped.add(line);
     }
     if (hasCodeAfter(sourceCode, literal)) {
-      tails.delete(end.line);
+      skipped.delete(end.line);
     }
   }
-  return tails;
+  return skipped;
+}
+
+function blankLines(sourceCode: SourceCode): Set<number> {
+  const blanks = new Set<number>();
+  sourceCode.lines.forEach((text, index) => {
+    if (text.trim() === "") {
+      blanks.add(index + 1);
+    }
+  });
+  return blanks;
 }
 
 function hasCodeAfter(sourceCode: SourceCode, literal: Rule.Node): boolean {
@@ -85,12 +96,12 @@ function hasCodeAfter(sourceCode: SourceCode, literal: Rule.Node): boolean {
 function checkFunction(
   context: Rule.RuleContext,
   node: FunctionNode,
-  tails: Set<number>,
+  skipped: Set<number>,
 ): void {
   if (node.body.type !== "BlockStatement" || isDescribeCallback(node)) {
     return;
   }
-  const count = countBodyLines(context.sourceCode, node.body, tails);
+  const count = countBodyLines(context.sourceCode, node.body, skipped);
   if (count > MAX_LINES) {
     context.report({
       node,
@@ -104,39 +115,38 @@ function isDescribeCallback(node: FunctionNode): boolean {
   if (node.parent.type !== "CallExpression") {
     return false;
   }
-  let callee = node.parent.callee;
-  while (
-    callee.type === "CallExpression" ||
-    callee.type === "MemberExpression"
-  ) {
-    callee = callee.type === "CallExpression" ? callee.callee : callee.object;
-  }
+  const callee = rootCallee(node.parent.callee);
   return callee.type === "Identifier" && callee.name === "describe";
+}
+
+function rootCallee(callee: Callee): Callee {
+  switch (callee.type) {
+    case "CallExpression":
+      return rootCallee(callee.callee);
+    case "MemberExpression":
+      return rootCallee(callee.object);
+    case "TaggedTemplateExpression":
+      return rootCallee(callee.tag);
+    default:
+      return callee;
+  }
 }
 
 function countBodyLines(
   sourceCode: SourceCode,
   body: Body,
-  tails: Set<number>,
+  skipped: Set<number>,
 ): number {
   const { start, end } = sourceCode.getLoc(body);
   const lines = new Set<number>();
-  for (const token of sourceCode.getTokens(body)) {
-    if (isBlankJsxText(token)) {
-      continue;
-    }
-    const { loc } = token;
+  for (const { loc } of sourceCode.getTokens(body)) {
     for (let line = loc.start.line; line <= loc.end.line; line++) {
-      if (line > start.line && line < end.line && !tails.has(line)) {
+      if (line > start.line && line < end.line && !skipped.has(line)) {
         lines.add(line);
       }
     }
   }
   return lines.size;
-}
-
-function isBlankJsxText(token: AST.Token): boolean {
-  return token.type === "JSXText" && token.value.trim() === "";
 }
 
 function functionLabel(node: FunctionNode): string {
