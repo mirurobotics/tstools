@@ -1,8 +1,8 @@
 import type { Rule, SourceCode } from "eslint";
 
+import { isContinuation, type Comment } from "./comments.js";
 import { isDescribeCallback } from "./describe.js";
 
-type Comment = ReturnType<SourceCode["getAllComments"]>[number];
 type Block = Extract<Rule.Node, { type: "BlockStatement" }>;
 
 const FUNCTION_TYPES = new Set([
@@ -86,31 +86,4 @@ function enclosingBody(node: Rule.Node | null): Block | null {
     return node;
   }
   return enclosingBody(node.parent);
-}
-
-function isContinuation(
-  sourceCode: SourceCode,
-  above: Comment | undefined,
-  below: Comment,
-): boolean {
-  if (above === undefined) {
-    return false;
-  }
-  const aboveEnd = sourceCode.getLoc(above).end.line;
-  const belowStart = sourceCode.getLoc(below).start.line;
-  return (
-    aboveEnd + 1 === belowStart &&
-    isOwnLine(sourceCode, above) &&
-    isOwnLine(sourceCode, below)
-  );
-}
-
-function isOwnLine(sourceCode: SourceCode, comment: Comment): boolean {
-  const { start, end } = sourceCode.getLoc(comment);
-  const before = sourceCode.getTokenBefore(comment, { includeComments: true });
-  const after = sourceCode.getTokenAfter(comment, { includeComments: true });
-  return (
-    (before === null || sourceCode.getLoc(before).end.line < start.line) &&
-    (after === null || sourceCode.getLoc(after).start.line > end.line)
-  );
 }
