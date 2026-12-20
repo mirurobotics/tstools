@@ -1,6 +1,6 @@
 import type { Rule } from "eslint";
 
-import { identifierKeyName } from "./binding.js";
+import { identifierKeyName } from "./nodeshape.js";
 
 const ERROR_SUFFIX = "Error";
 const CAPITAL_START = /^\p{Uppercase}/u;

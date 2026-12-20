@@ -1,11 +1,6 @@
 import type { AST, Rule, Scope, SourceCode } from "eslint";
 
-import {
-  isDeclarationFile,
-  isInAmbientContext,
-  isRuleNode,
-  isTypeWrapper,
-} from "./binding.js";
+import { isDeclarationFile, isInAmbientContext } from "./binding.js";
 import {
   type Comment,
   isDirective,
@@ -14,6 +9,7 @@ import {
 } from "./comments.js";
 import { isExportsMember } from "./commonjs.js";
 import { isTypeAnnotation } from "./jsdoc.js";
+import { isRuleNode, isTypeWrapper } from "./nodeshape.js";
 
 type Assignment = Extract<Rule.Node, { type: "AssignmentExpression" }>;
 type Declarator = Extract<Rule.Node, { type: "VariableDeclarator" }>;

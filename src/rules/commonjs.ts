@@ -1,6 +1,7 @@
 import type { Rule, SourceCode } from "eslint";
 
-import { isBuiltin, isRuleNode } from "./binding.js";
+import { isBuiltin } from "./binding.js";
+import { isRuleNode } from "./nodeshape.js";
 
 type Member = Extract<Rule.Node, { type: "MemberExpression" }>;
 

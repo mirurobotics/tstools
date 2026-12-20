@@ -1,6 +1,6 @@
 import type { Rule } from "eslint";
 
-import { identifierKeyName } from "./binding.js";
+import { identifierKeyName } from "./nodeshape.js";
 
 type Callee = Extract<Rule.Node, { type: "CallExpression" }>["callee"];
 type Identifier = Extract<Callee, { type: "Identifier" }>;

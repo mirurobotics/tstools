@@ -1,11 +1,8 @@
 import type { JSSyntaxElement, Rule, Scope, SourceCode } from "eslint";
 
-import {
-  identifierKeyName,
-  isImportedOrGlobal,
-  isTypeWrapper,
-} from "./binding.js";
+import { isImportedOrGlobal } from "./binding.js";
 import { rootCallee } from "./describe.js";
+import { identifierKeyName, isTypeWrapper } from "./nodeshape.js";
 
 type Member = Extract<Rule.Node, { type: "MemberExpression" }>;
 type CallbackType = "ArrowFunctionExpression" | "FunctionExpression";
