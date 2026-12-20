@@ -21,6 +21,7 @@ ruleTester.run("funccomment", funccomment, {
     source("// Runs the job.", "function run() {", "  call();", "}"),
     source("class Job {", "  // Retries left.", "  retries = 3;", "}"),
     source("const config = {", "  // Seconds.", "  timeout: 5,", "};"),
+    source("const run = () =>", "  // Start.", "  call();"),
     source(
       "function log() {",
       "  // eslint-disable-next-line no-console",
