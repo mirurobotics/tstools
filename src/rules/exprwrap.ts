@@ -1,15 +1,23 @@
 import type { AST, Rule, SourceCode } from "eslint";
 
+import type { TypeWrapperType } from "./binding.js";
+import { isTypeWrapper } from "./binding.js";
+
 type OperationType = "BinaryExpression" | "LogicalExpression";
 type Operation = Extract<Rule.Node, { type: OperationType }>;
-type Operand = Operation["left"];
+type Operand = Operation["left"] | TypeWrapper;
 
 const UNFORCED_OPERATION = [
   ":matches(BinaryExpression, LogicalExpression)",
-  ":not(:has(:function > BlockStatement > *))",
+  ":not(:has(:function > BlockStatement))",
   ":not(:has(TemplateElement[value.raw=/\\n/]))",
 ].join("");
 const ADDITIVE = new Set(["+", "-"]);
+
+interface TypeWrapper {
+  type: TypeWrapperType;
+  expression: Operand;
+}
 
 interface Chain {
   operations: Operation[];
@@ -22,7 +30,8 @@ export const exprwrap: Rule.RuleModule = {
     docs: { description: "Disallow expressions that wrap at an operator" },
     schema: [],
     messages: {
-      wrapped: "expression wraps across lines; extract it into a function",
+      wrapped:
+        "expression wraps across lines; split it into guard clauses or extract a predicate",
     },
   },
   create(context) {
@@ -81,11 +90,14 @@ function isSameChain(operator: string, other: string): boolean {
 }
 
 function isConcatenation(chain: Chain): boolean {
-  const isAddition = chain.operations.every(({ operator }) => operator === "+");
-  return isAddition && chain.operands.some(isString);
+  const hasPlus = chain.operations.some(({ operator }) => operator === "+");
+  return hasPlus && chain.operands.some(isString);
 }
 
 function isString(node: Operand): boolean {
+  if (isTypeWrapper(node)) {
+    return isString(node.expression);
+  }
   if (node.type === "TemplateLiteral") {
     return true;
   }

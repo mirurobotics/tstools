@@ -64,6 +64,20 @@ ruleTester.run("exprwrap", exprwrap, {
     },
     source("const ok =", "  a ===", "  `x", "y`;"),
     source(
+      "const ok =",
+      "  ready &&",
+      "  run(() => {",
+      "    // ignore",
+      "  });",
+    ),
+    source(
+      "const message =",
+      '  "remaining: " +',
+      "  (limit - used) +",
+      '  " items";',
+    ),
+    source("const message =", '  ("prefix" as const) +', "  value;"),
+    source(
       "const total =",
       "  base +",
       "  offset -",
@@ -107,7 +121,7 @@ ruleTester.run("exprwrap", exprwrap, {
       errors: [wrapped(2, 18)],
     },
     {
-      code: source("const ok =", "  a ||", "  run(() => {});"),
+      code: source("const ok =", "  a ===", "  `x`;"),
       errors: [wrapped(2, 5)],
     },
     {
