@@ -96,15 +96,13 @@ function checkBindings(context: Rule.RuleContext): void {
   const seen = new Set<Name>();
   for (const variable of variables) {
     const [strictest] = variable.defs
-      .filter(
-        (definition) => isNamed(definition) && !seen.has(definition.name),
-      )
-      .flatMap((definition) => {
-        const limit = definitionLimit(sourceCode, variable.scope, definition);
-        return limit === undefined ? [] : [{ name: definition.name, limit }];
+      .filter((def) => isNamed(def) && !seen.has(def.name))
+      .flatMap((def) => {
+        const limit = definitionLimit(sourceCode, variable.scope, def);
+        return limit === undefined ? [] : [{ name: def.name, limit }];
       })
       .sort((left, right) => left.limit - right.limit);
-    variable.defs.forEach((definition) => seen.add(definition.name));
+    variable.defs.forEach((def) => seen.add(def.name));
     if (strictest !== undefined) {
       checkName(context, strictest.name, strictest.limit);
     }
