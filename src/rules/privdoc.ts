@@ -56,7 +56,7 @@ const VALUE_WRAPPERS = new Set([
 ]);
 const SEPARATORS = new Set([",", ";"]);
 const COVERAGE_PRAGMA = /^\s*(?:c8|istanbul|v8) ignore\b/u;
-const TAG_LINE = /^[\s*]*(?:@|$)/u;
+const TYPE_TAG = /^[\s*]*(?:@(?:import|satisfies|template|type|typedef)\b|$)/u;
 
 export const privdoc: Rule.RuleModule = {
   meta: {
@@ -228,6 +228,6 @@ function isAnnotation(comment: Comment): boolean {
   return (
     COVERAGE_PRAGMA.test(comment.value) ||
     (comment.value.startsWith("*") &&
-      comment.value.split("\n").every((line) => TAG_LINE.test(line)))
+      comment.value.split("\n").every((line) => TYPE_TAG.test(line)))
   );
 }

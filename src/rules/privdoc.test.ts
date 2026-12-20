@@ -93,6 +93,10 @@ ruleTester.run("privdoc", privdoc, {
   ],
   invalid: [
     {
+      code: source("/** @returns The job id. */", "function run() {}"),
+      errors: [outsideApi(1)],
+    },
+    {
       code: source("/**", " * Runs the job.", " */", "function run() {}"),
       errors: [{ ...outsideApi(1), column: 1, endLine: 3 }],
     },
