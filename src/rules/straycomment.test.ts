@@ -126,6 +126,16 @@ ruleTester.run("straycomment", straycomment, {
       errors: [{ messageId: "stray", line: 3 }],
     },
     {
+      code: source(
+        "class Job {",
+        "  // ---- Fields ----",
+        "",
+        "  retries = 3;",
+        "}",
+      ),
+      errors: [{ messageId: "stray", line: 2 }],
+    },
+    {
       code: source("run(", "  first,", "  // Last.", ");"),
       errors: [{ messageId: "stray", line: 3 }],
     },
