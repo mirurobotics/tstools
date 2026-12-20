@@ -129,7 +129,7 @@ function topLevelName(node: FunctionNode): string | undefined {
     return isTopLevel(node.parent) ? node.id?.name : undefined;
   }
   const { parent } = outermostAssertion(node);
-  if (parent.type !== "VariableDeclarator") {
+  if (parent?.type !== "VariableDeclarator") {
     return undefined;
   }
   const { id } = parent;
@@ -175,13 +175,13 @@ function readReferences(
   definition: Definition,
 ): Scope.Reference[] {
   const { node, key, owner } = definition;
-  if (owner !== undefined) {
-    return [];
-  }
   const declaration =
     node.type === "FunctionDeclaration"
       ? node
       : outermostAssertion(node).parent;
+  if (owner !== undefined || declaration === null) {
+    return [];
+  }
   return sourceCode
     .getDeclaredVariables(declaration)
     .filter((variable) => variable.name === key)
