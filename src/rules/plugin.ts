@@ -3,10 +3,18 @@ import type { Linter } from "eslint";
 import { errfmt } from "./errfmt.js";
 import { funccomment } from "./funccomment.js";
 import { funclen } from "./funclen.js";
+import { mutableglobal } from "./mutableglobal.js";
 import { todoissue } from "./todoissue.js";
 import { varname } from "./varname.js";
 
-const rules = { errfmt, funccomment, funclen, todoissue, varname };
+const rules = {
+  errfmt,
+  funccomment,
+  funclen,
+  mutableglobal,
+  todoissue,
+  varname,
+};
 const TEST_FILES = [
   "**/*.{test,spec}.{cjs,cts,js,jsx,mjs,mts,ts,tsx}",
   "**/tests/**",
