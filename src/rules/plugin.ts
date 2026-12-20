@@ -4,6 +4,7 @@ import { commentedcode } from "./commentedcode.js";
 import { doclen } from "./doclen.js";
 import { docrestate } from "./docrestate.js";
 import { errfmt } from "./errfmt.js";
+import { errmsgassert } from "./errmsgassert.js";
 import { exprwrap } from "./exprwrap.js";
 import { fieldassert } from "./fieldassert.js";
 import { funccomment } from "./funccomment.js";
@@ -12,6 +13,7 @@ import { funcorder } from "./funcorder.js";
 import { mutableglobal } from "./mutableglobal.js";
 import { namelen } from "./namelen.js";
 import { straycomment } from "./straycomment.js";
+import { testskip } from "./testskip.js";
 import { todoissue } from "./todoissue.js";
 import { varname } from "./varname.js";
 
@@ -20,6 +22,7 @@ const rules = {
   doclen,
   docrestate,
   errfmt,
+  errmsgassert,
   exprwrap,
   fieldassert,
   funccomment,
@@ -28,6 +31,7 @@ const rules = {
   mutableglobal,
   namelen,
   straycomment,
+  testskip,
   todoissue,
   varname,
 };
@@ -51,6 +55,6 @@ export const miruConfig: Linter.Config[] = [
   },
   {
     ignores: TEST_FILES,
-    rules: { "miru/fieldassert": "off" },
+    rules: { "miru/errmsgassert": "off", "miru/fieldassert": "off" },
   },
 ];
