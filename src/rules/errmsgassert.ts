@@ -7,8 +7,8 @@ import { isExpect } from "./expect.js";
 type Call = Extract<Rule.Node, { type: "CallExpression" }>;
 type Callee = Call["callee"];
 type Argument = Call["arguments"][number];
-type Operand = Argument | Callee | TypeWrapper;
 type Key = Extract<Rule.Node, { type: "MemberExpression" }>["property"];
+type Operand = Argument | Callee | Key | TypeWrapper;
 
 interface TypeWrapper {
   type: TypeWrapperType;
@@ -115,6 +115,9 @@ function isMessageRead(node: Operand): boolean {
   switch (node.type) {
     case "ChainExpression":
       return isMessageRead(node.expression);
+    case "BinaryExpression":
+    case "LogicalExpression":
+      return isMessageRead(node.left) || isMessageRead(node.right);
     case "CallExpression":
       return isMessageRead(node.callee);
     case "MemberExpression":

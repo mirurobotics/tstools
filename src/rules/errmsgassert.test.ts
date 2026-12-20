@@ -73,6 +73,8 @@ ruleTester.run("errmsgassert", errmsgassert, {
     invalid('expect(run).toThrow(new Error("could not run"));', 21),
     invalid('assert.equal("could not run", err.message);', 31),
     invalid("assert.ok(err.message);", 11),
+    invalid('assert.ok(err.message === "could not run");', 11),
+    invalid('expect(err.message === "x" || done).toBe(true);', 8),
     invalid('expect(err.message as string).toBe("x");', 8),
     invalid('expect(err.message!).toBe("x");', 8),
     invalid('expect(err.message.includes("could")).toBe(true);', 8),
