@@ -1,6 +1,11 @@
-import type { Rule, Scope, SourceCode } from "eslint";
+import type { Rule, SourceCode } from "eslint";
 
-import { isAmbient, isDeclarationFile, isModuleScope } from "./binding.js";
+import {
+  isAmbient,
+  isBuiltin,
+  isDeclarationFile,
+  isModuleScope,
+} from "./binding.js";
 
 const COLLECTIONS = new Set(["Array", "Map", "Set", "WeakMap", "WeakSet"]);
 const CALLABLE_COLLECTIONS = new Set(["Array"]);
@@ -21,7 +26,6 @@ const WRAPPERS = new Set([
 type Declaration = Extract<Rule.Node, { type: "VariableDeclaration" }>;
 type Field = Extract<Rule.Node, { type: "PropertyDefinition" }>;
 type Value = Extract<Rule.Node, { type: "VariableDeclarator" }>["init"];
-type Identifier = Scope.Definition["name"];
 
 interface TypeNode {
   type: string;
@@ -163,13 +167,6 @@ function isEmptyCollection(sourceCode: SourceCode, value: Value): boolean {
   const names =
     value.type === "NewExpression" ? COLLECTIONS : CALLABLE_COLLECTIONS;
   return names.has(value.callee.name) && isBuiltin(sourceCode, value.callee);
-}
-
-function isBuiltin(sourceCode: SourceCode, name: Identifier): boolean {
-  const reference = sourceCode
-    .getScope(name)
-    .references.find((candidate) => candidate.identifier === name);
-  return (reference?.resolved?.defs.length ?? 0) === 0;
 }
 
 function isWrapper(value: Value): value is Value & Wrapper {
