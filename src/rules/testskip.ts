@@ -1,6 +1,6 @@
 import type { JSSyntaxElement, Rule, Scope, SourceCode } from "eslint";
 
-import { isImportedOrGlobal } from "./binding.js";
+import { isImportedOrGlobal, isTypeWrapper } from "./binding.js";
 import { isCallbackOf, rootCallee } from "./describe.js";
 
 type Member = Extract<Rule.Node, { type: "MemberExpression" }>;
@@ -19,7 +19,7 @@ interface Skip {
 
 const SKIP = "skip";
 const TEST_CALLEES = new Set(["describe", "it", "suite", "test"]);
-const CONTEXT_CALLEES = new Set(["it", "test"]);
+const CONTEXT_CALLEES = new Set(["afterEach", "beforeEach", "it", "test"]);
 const SKIP_MODIFIERS = new Set([SKIP, "skipIf", "runIf"]);
 const SKIP_ALIASES = new Set(["xdescribe", "xit", "xtest"]);
 const CALL_TYPES = new Set(["CallExpression", "TaggedTemplateExpression"]);
@@ -129,13 +129,16 @@ function isSkipAccess(
   if (identifier.type !== "Identifier") {
     return false;
   }
-  const parent = sourceCode.getAncestors(identifier).at(-1);
+  const ancestors = sourceCode.getAncestors(identifier);
+  const index = ancestors.findLastIndex((node) => !isTypeWrapper(node));
+  const member = ancestors[index];
+  const object = ancestors[index + 1] ?? identifier;
   return (
-    parent?.type === "MemberExpression" &&
-    parent.object === identifier &&
-    !parent.computed &&
-    parent.property.type === "Identifier" &&
-    parent.property.name === SKIP
+    member?.type === "MemberExpression" &&
+    member.object === object &&
+    !member.computed &&
+    member.property.type === "Identifier" &&
+    member.property.name === SKIP
   );
 }
 
