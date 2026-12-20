@@ -77,11 +77,20 @@ ruleTester.run("errmsgassert", errmsgassert, {
     invalid('expect.soft(err.message).toBe("could not run");', 13),
     invalid('assert.equal(err.message, "could not run");', 14),
     invalid("assert.match(err.message, /could not/u);", 14),
-    invalid("assert.throws(run, /could not/u);", 20),
+    invalid(
+      'import assert from "node:assert";\nassert.throws(run, /could not/u);',
+      20,
+    ),
     invalid('assert.throws(run, "could not run");', 20),
     invalid('assert.throws(run, RangeError, "could not run");', 32),
-    invalid('assert.rejects(run(), { message: "could not run" });', 23),
-    invalid('assert.throws(run, new Error("could not run"));', 20),
+    invalid(
+      'import assert from "node:assert";\nassert.rejects(run(), { message: "could not run" });',
+      23,
+    ),
+    invalid(
+      'import assert from "node:assert";\nassert.throws(run, new Error("could not run"));',
+      20,
+    ),
     invalid('expect(run).toThrow(new Error("could not run"));', 21),
     invalid('assert.equal("could not run", err.message);', 31),
     invalid("assert.ok(err.message);", 11),
