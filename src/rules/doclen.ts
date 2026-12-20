@@ -1,8 +1,7 @@
-import type { Rule, SourceCode } from "eslint";
+import type { Rule } from "eslint";
 
+import type { Comment } from "./comments.js";
 import { isInBody } from "./funccomment.js";
-
-type Comment = ReturnType<SourceCode["getAllComments"]>[number];
 
 const MAX_LINES = 1;
 const MAX_FILE_LINES = 20;
