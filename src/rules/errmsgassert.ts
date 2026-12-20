@@ -1,7 +1,7 @@
 import type { Rule, SourceCode } from "eslint";
 
 import type { TypeWrapperType } from "./binding.js";
-import { importSource, isTypeWrapper } from "./binding.js";
+import { importSource, isBuiltin, isTypeWrapper } from "./binding.js";
 import { isExpect } from "./expect.js";
 
 type Call = Extract<Rule.Node, { type: "CallExpression" }>;
@@ -78,9 +78,9 @@ function messageTexts(node: Call, sourceCode: SourceCode): (Argument | Call)[] {
   if (!isAssert(callee.object)) {
     return [];
   }
-  const isChai = CHAI_MODULES.has(
-    importSource(sourceCode, callee.object) ?? "",
-  );
+  const isChai =
+    isBuiltin(sourceCode, callee.object) ||
+    CHAI_MODULES.has(importSource(sourceCode, callee.object) ?? "");
   return assertTexts(node, method, isChai);
 }
 
@@ -143,8 +143,10 @@ function assertTexts(node: Call, method: string, isChai: boolean): Argument[] {
 
 function chaiThrowTexts(node: Call): Argument[] {
   const [, expected, text] = node.arguments;
-  const matcher = expected !== undefined && isText(expected) ? expected : text;
-  return matcher !== undefined && isText(matcher) ? [matcher] : [];
+  if (expected !== undefined && isTextMatcher(expected)) {
+    return [expected];
+  }
+  return text !== undefined && isText(text) ? [text] : [];
 }
 
 function isMessageRead(node: Operand): boolean {
