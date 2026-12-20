@@ -78,6 +78,20 @@ ruleTester.run("privdoc", privdoc, {
     source("// Runs the job.", "main();"),
     source("function run(", "  // The job id.", "  id: string,", ") {}"),
     source(
+      "export function run(options: {",
+      "  // Seconds.",
+      "  timeout: number;",
+      "}) {}",
+    ),
+    source(
+      'describe("job", () => {',
+      "  class Fake {",
+      "    /** Hidden. */",
+      "    private run() {}",
+      "  }",
+      "});",
+    ),
+    source(
       "function run() {",
       "  class Job {",
       "    /** Runs the job. */",
@@ -199,17 +213,6 @@ ruleTester.run("privdoc", privdoc, {
         "export { run };",
         "function run() {}",
         "function stop() {} // halts",
-      ),
-      errors: [notExported(3)],
-    },
-    {
-      code: source(
-        'describe("job", () => {',
-        "  class Fake {",
-        "    /** Hidden. */",
-        "    private run() {}",
-        "  }",
-        "});",
       ),
       errors: [notExported(3)],
     },

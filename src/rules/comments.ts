@@ -6,7 +6,7 @@ export type Comment = ReturnType<SourceCode["getAllComments"]>[number];
 
 type Block = Extract<Rule.Node, { type: "BlockStatement" }>;
 
-const FUNCTION_TYPES = new Set([
+export const FUNCTION_TYPES = new Set([
   "ArrowFunctionExpression",
   "FunctionDeclaration",
   "FunctionExpression",
@@ -42,6 +42,23 @@ export function commentRuns(sourceCode: SourceCode): Comment[][] {
   return runs;
 }
 
+export function leadingRun(sourceCode: SourceCode, node: Rule.Node): Comment[] {
+  const before = sourceCode.getCommentsBefore(node);
+  let first = before.at(-1);
+  if (first === undefined || !isDocOf(sourceCode, first, node)) {
+    return [];
+  }
+  const run = [first];
+  for (const comment of before.slice(0, -1).reverse()) {
+    if (!isContinuation(sourceCode, comment, first)) {
+      break;
+    }
+    run.unshift(comment);
+    first = comment;
+  }
+  return run;
+}
+
 export function isContinuation(
   sourceCode: SourceCode,
   above: Comment | undefined,
@@ -59,7 +76,19 @@ export function isContinuation(
   );
 }
 
-export function isOwnLine(sourceCode: SourceCode, comment: Comment): boolean {
+function isDocOf(
+  sourceCode: SourceCode,
+  comment: Comment,
+  node: Rule.Node,
+): boolean {
+  return (
+    isOwnLine(sourceCode, comment) &&
+    sourceCode.getLoc(comment).end.line + 1 ===
+      sourceCode.getLoc(node).start.line
+  );
+}
+
+function isOwnLine(sourceCode: SourceCode, comment: Comment): boolean {
   const { start, end } = sourceCode.getLoc(comment);
   const before = sourceCode.getTokenBefore(comment, { includeComments: true });
   const after = sourceCode.getTokenAfter(comment, { includeComments: true });

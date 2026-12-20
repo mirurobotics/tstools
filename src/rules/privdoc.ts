@@ -2,10 +2,9 @@ import type { AST, Rule, Scope, SourceCode } from "eslint";
 
 import { isAmbient, isDeclarationFile } from "./binding.js";
 import {
-  isContinuation,
+  FUNCTION_TYPES,
   isDirective,
-  isInBody,
-  isOwnLine,
+  leadingRun,
   type Comment,
 } from "./comments.js";
 
@@ -33,7 +32,7 @@ const DECLARATION_TYPES = new Set([
   "TSTypeAliasDeclaration",
   "VariableDeclaration",
 ]);
-const MODULE_BLOCKS = new Set(["Program", "TSModuleBlock"]);
+const MODULE_BODIES = new Set(["Program", "TSModuleBlock"]);
 const EXPORT_PARENTS = new Set([
   "ExportDefaultDeclaration",
   "ExportSpecifier",
@@ -57,9 +56,9 @@ export const privdoc: Rule.RuleModule = {
     if (isDeclarationFile(context.filename)) {
       return {};
     }
-    const check = (item: Rule.Node): void => {
-      if (isChecked(context.sourceCode, item)) {
-        report(context, item);
+    const check = (node: Rule.Node): void => {
+      if (isOutsideApi(context.sourceCode, node)) {
+        report(context, node);
       }
     };
     return {
@@ -70,37 +69,39 @@ export const privdoc: Rule.RuleModule = {
   },
 };
 
-function isChecked(sourceCode: SourceCode, item: Rule.Node): boolean {
+function isOutsideApi(sourceCode: SourceCode, node: Rule.Node): boolean {
+  const path = [...(sourceCode.getAncestors(node) as Rule.Node[]), node];
   return (
-    isItem(item) &&
-    !isAmbient(sourceCode, item) &&
-    !isPublic(sourceCode, item)
+    isDocumentable(node) &&
+    !isAmbient(sourceCode, node) &&
+    !path.some(isFunctionBody) &&
+    !path.filter(isDocumentable).every((owner) => isVisible(sourceCode, owner))
   );
 }
 
-function isPublic(sourceCode: SourceCode, item: Rule.Node): boolean {
-  const ancestors = sourceCode.getAncestors(item) as Rule.Node[];
-  const owner = ancestors.findLast(isItem);
-  return (
-    isVisible(sourceCode, item) &&
-    (owner === undefined || isPublic(sourceCode, owner))
-  );
-}
-
-function isItem(node: Rule.Node): boolean {
+function isDocumentable(node: Rule.Node): boolean {
   return (
     node.type !== "Program" &&
-    (MEMBER_TYPES.has(node.type) || MODULE_BLOCKS.has(node.parent.type))
+    (MEMBER_TYPES.has(node.type) || MODULE_BODIES.has(node.parent.type))
   );
 }
 
-function isVisible(sourceCode: SourceCode, item: Rule.Node): boolean {
-  if (MEMBER_TYPES.has(item.type)) {
-    return !isPrivateMember(item);
+function isFunctionBody(node: Rule.Node): boolean {
+  return (
+    node.type !== "Program" &&
+    FUNCTION_TYPES.has(node.parent.type) &&
+    "body" in node.parent &&
+    node.parent.body === node
+  );
+}
+
+function isVisible(sourceCode: SourceCode, node: Rule.Node): boolean {
+  if (MEMBER_TYPES.has(node.type)) {
+    return !isPrivateMember(node);
   }
   return (
-    !DECLARATION_TYPES.has(item.type) ||
-    sourceCode.getDeclaredVariables(item).some(isExported)
+    !DECLARATION_TYPES.has(node.type) ||
+    sourceCode.getDeclaredVariables(node).some(isExported)
   );
 }
 
@@ -117,14 +118,14 @@ function isExported(variable: Scope.Variable): boolean {
   );
 }
 
-function report(context: Rule.RuleContext, item: Rule.Node): void {
+function report(context: Rule.RuleContext, node: Rule.Node): void {
   const { sourceCode } = context;
   const comments = [
-    leadingRun(sourceCode, item).find(isProse),
-    trailingComment(sourceCode, item),
+    leadingRun(sourceCode, node).find(isProse),
+    trailingComment(sourceCode, node),
   ];
   for (const comment of comments) {
-    if (comment !== undefined && !isInBody(sourceCode, comment)) {
+    if (comment !== undefined) {
       context.report({
         loc: sourceCode.getLoc(comment),
         messageId: "notExported",
@@ -133,41 +134,12 @@ function report(context: Rule.RuleContext, item: Rule.Node): void {
   }
 }
 
-function leadingRun(sourceCode: SourceCode, item: Rule.Node): Comment[] {
-  const before = sourceCode.getCommentsBefore(item);
-  let first = before.at(-1);
-  if (first === undefined || !isDocOf(sourceCode, first, item)) {
-    return [];
-  }
-  const run = [first];
-  for (const comment of before.slice(0, -1).reverse()) {
-    if (!isContinuation(sourceCode, comment, first)) {
-      break;
-    }
-    run.unshift(comment);
-    first = comment;
-  }
-  return run;
-}
-
-function isDocOf(
-  sourceCode: SourceCode,
-  comment: Comment,
-  item: Rule.Node,
-): boolean {
-  return (
-    isOwnLine(sourceCode, comment) &&
-    sourceCode.getLoc(comment).end.line + 1 ===
-      sourceCode.getLoc(item).start.line
-  );
-}
-
 function trailingComment(
   sourceCode: SourceCode,
-  item: Rule.Node,
+  node: Rule.Node,
 ): Comment | undefined {
-  const line = sourceCode.getLoc(item).end.line;
-  let next = sourceCode.getTokenAfter(item, { includeComments: true });
+  const line = sourceCode.getLoc(node).end.line;
+  let next = sourceCode.getTokenAfter(node, { includeComments: true });
   while (next !== null && isSeparator(next)) {
     next = sourceCode.getTokenAfter(next, { includeComments: true });
   }
