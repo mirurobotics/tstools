@@ -2,7 +2,7 @@ import type { Rule, SourceCode } from "eslint";
 
 import {
   type Comment,
-  isContinuation,
+  commentRuns,
   isDirective,
   isInBody,
 } from "./comments.js";
@@ -32,16 +32,9 @@ export const funccomment: Rule.RuleModule = {
 };
 
 function reportedComments(sourceCode: SourceCode): Comment[] {
-  const reported: Comment[] = [];
-  let above: Comment | undefined;
-  for (const comment of sourceCode.getAllComments()) {
-    if (isDirective(comment) || !isInBody(sourceCode, comment)) {
-      continue;
-    }
-    if (!isContinuation(sourceCode, above, comment)) {
-      reported.push(comment);
-    }
-    above = comment;
-  }
-  return reported;
+  const runs = commentRuns(
+    sourceCode,
+    (comment) => !isDirective(comment) && isInBody(sourceCode, comment),
+  );
+  return runs.flatMap((run) => run.slice(0, 1));
 }
