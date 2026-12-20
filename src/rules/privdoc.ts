@@ -17,7 +17,7 @@ import { isTypeAnnotation } from "./jsdoc.js";
 
 type Assignment = Extract<Rule.Node, { type: "AssignmentExpression" }>;
 type Declarator = Extract<Rule.Node, { type: "VariableDeclarator" }>;
-type Traced = Map<Scope.Variable, boolean>;
+type Exported = ReadonlySet<Scope.Variable>;
 
 const MEMBER_TYPES = new Set([
   "AccessorProperty",
@@ -79,8 +79,9 @@ export const privdoc: Rule.RuleModule = {
     if (isDeclarationFile(context.filename)) {
       return {};
     }
+    const exported = exportedVariables(context.sourceCode);
     const check = (node: Rule.Node): void => {
-      if (isOutsideApi(context.sourceCode, node)) {
+      if (isOutsideApi(context.sourceCode, node, exported)) {
         report(context, node);
       }
     };
@@ -92,113 +93,69 @@ export const privdoc: Rule.RuleModule = {
   },
 };
 
-function isOutsideApi(sourceCode: SourceCode, node: Rule.Node): boolean {
-  if (isInAmbientContext(sourceCode, node) || isInFunctionBody(node)) {
-    return false;
+function exportedVariables(sourceCode: SourceCode): Exported {
+  const { scopes } = sourceCode.scopeManager;
+  const variables = scopes.flatMap((scope) => scope.variables);
+  const exported = new Set<Scope.Variable>();
+  let added = newExports(sourceCode, variables, exported);
+  while (added.length > 0) {
+    for (const variable of added) {
+      exported.add(variable);
+    }
+    added = newExports(sourceCode, variables, exported);
   }
-  return isDocumentable(node) && !isPublic(sourceCode, node, new Map());
+  return exported;
 }
 
-function isPublic(
+function newExports(
   sourceCode: SourceCode,
-  node: Rule.Node,
-  traced: Traced,
-): boolean {
-  const path = [...sourceCode.getAncestors(node).filter(isRuleNode), node];
-  const owners = path.filter(isDocumentable);
-  return owners.every((owner) => isVisible(sourceCode, owner, traced));
+  variables: Scope.Variable[],
+  exported: Exported,
+): Scope.Variable[] {
+  return variables.filter((variable) =>
+    isNewExport(sourceCode, variable, exported),
+  );
 }
 
-function isDocumentable(node: Rule.Node): boolean {
-  return MEMBER_TYPES.has(node.type) || isModuleDeclaration(node);
-}
-
-function isModuleDeclaration(node: Rule.Node): boolean {
-  if (node.type === "Program" || !STATEMENT_TYPES.has(node.type)) {
-    return false;
-  }
-  return MODULE_BODIES.has(node.parent.type);
-}
-
-function isVisible(
-  sourceCode: SourceCode,
-  node: Rule.Node,
-  traced: Traced,
-): boolean {
-  if (MEMBER_TYPES.has(node.type)) {
-    return !isPrivateMember(node);
-  }
-  if (!DECLARATION_TYPES.has(node.type)) {
-    return true;
-  }
-  return isDeclaredExport(sourceCode, node, traced);
-}
-
-function isPrivateMember(member: Rule.Node): boolean {
-  if ("key" in member && member.key.type === "PrivateIdentifier") {
-    return true;
-  }
-  return "accessibility" in member && member.accessibility === "private";
-}
-
-function isDeclaredExport(
-  sourceCode: SourceCode,
-  node: Rule.Node,
-  traced: Traced,
-): boolean {
-  const variables = sourceCode
-    .getDeclaredVariables(node)
-    .filter((variable) => !isParameter(variable));
-  return variables.some((variable) => isExported(sourceCode, variable, traced));
-}
-
-function isParameter(variable: Scope.Variable): boolean {
-  return variable.defs.some((definition) => definition.type === "Parameter");
-}
-
-function isExported(
+function isNewExport(
   sourceCode: SourceCode,
   variable: Scope.Variable,
-  traced: Traced,
+  exported: Exported,
 ): boolean {
-  const known = traced.get(variable);
-  if (known !== undefined) {
-    return known;
+  if (exported.has(variable)) {
+    return false;
   }
-  traced.set(variable, false);
-  const isExport = variable.references.some((reference) =>
-    isExportedReference(sourceCode, reference, traced),
+  return variable.references.some((reference) =>
+    isExportedReference(sourceCode, reference, exported),
   );
-  traced.set(variable, isExport);
-  return isExport;
 }
 
 function isExportedReference(
   sourceCode: SourceCode,
   reference: Scope.Reference,
-  traced: Traced,
+  exported: Exported,
 ): boolean {
   const node = reference.identifier;
-  return isRuleNode(node) && isExportedValue(sourceCode, node, traced);
+  return isRuleNode(node) && isExportedValue(sourceCode, node, exported);
 }
 
 function isExportedValue(
   sourceCode: SourceCode,
   node: Rule.Node,
-  traced: Traced,
+  exported: Exported,
 ): boolean {
   const { parent } = node;
   if (parent === null) {
     return false;
   }
   if (isValueAssignment(parent, node)) {
-    return isAssignedExport(sourceCode, parent, traced);
+    return isAssignedExport(sourceCode, parent, exported);
   }
   if (isWrapping(parent, node)) {
-    return isExportedValue(sourceCode, parent, traced);
+    return isExportedValue(sourceCode, parent, exported);
   }
   if (parent.type === "VariableDeclarator" && parent.init === node) {
-    return isInitializedExport(sourceCode, parent, traced);
+    return isInitializedExport(sourceCode, parent, exported);
   }
   return EXPORT_PARENTS.has(parent.type);
 }
@@ -229,26 +186,94 @@ function isValueAssignment(
 function isAssignedExport(
   sourceCode: SourceCode,
   assignment: Assignment,
-  traced: Traced,
+  exported: Exported,
 ): boolean {
   const { left } = assignment;
   if (isRuleNode(left) && isExportsMember(sourceCode, left)) {
     return true;
   }
-  return isExportedValue(sourceCode, assignment, traced);
+  return isExportedValue(sourceCode, assignment, exported);
 }
 
 function isInitializedExport(
   sourceCode: SourceCode,
   declarator: Declarator,
-  traced: Traced,
+  exported: Exported,
 ): boolean {
   const statement = declarator.parent.parent;
   if (statement?.type !== "ExportNamedDeclaration") {
-    return isDeclaredExport(sourceCode, declarator, traced);
+    return isDeclaredExport(sourceCode, declarator, exported);
   }
-  const isVisibleExport = isPublic(sourceCode, statement, traced);
-  return isVisibleExport || isDeclaredExport(sourceCode, declarator, traced);
+  const isVisibleExport = isPublic(sourceCode, statement, exported);
+  return isVisibleExport || isDeclaredExport(sourceCode, declarator, exported);
+}
+
+function isOutsideApi(
+  sourceCode: SourceCode,
+  node: Rule.Node,
+  exported: Exported,
+): boolean {
+  if (isInAmbientContext(sourceCode, node) || isInFunctionBody(node)) {
+    return false;
+  }
+  return isDocumentable(node) && !isPublic(sourceCode, node, exported);
+}
+
+function isPublic(
+  sourceCode: SourceCode,
+  node: Rule.Node,
+  exported: Exported,
+): boolean {
+  const path = [...sourceCode.getAncestors(node).filter(isRuleNode), node];
+  const owners = path.filter(isDocumentable);
+  return owners.every((owner) => isVisible(sourceCode, owner, exported));
+}
+
+function isDocumentable(node: Rule.Node): boolean {
+  return MEMBER_TYPES.has(node.type) || isModuleDeclaration(node);
+}
+
+function isModuleDeclaration(node: Rule.Node): boolean {
+  if (node.type === "Program" || !STATEMENT_TYPES.has(node.type)) {
+    return false;
+  }
+  return MODULE_BODIES.has(node.parent.type);
+}
+
+function isVisible(
+  sourceCode: SourceCode,
+  node: Rule.Node,
+  exported: Exported,
+): boolean {
+  if (MEMBER_TYPES.has(node.type)) {
+    return !isPrivateMember(node);
+  }
+  if (!DECLARATION_TYPES.has(node.type)) {
+    return true;
+  }
+  return isDeclaredExport(sourceCode, node, exported);
+}
+
+function isPrivateMember(member: Rule.Node): boolean {
+  if ("key" in member && member.key.type === "PrivateIdentifier") {
+    return true;
+  }
+  return "accessibility" in member && member.accessibility === "private";
+}
+
+function isDeclaredExport(
+  sourceCode: SourceCode,
+  node: Rule.Node,
+  exported: Exported,
+): boolean {
+  const variables = sourceCode
+    .getDeclaredVariables(node)
+    .filter((variable) => !isParameter(variable));
+  return variables.some((variable) => exported.has(variable));
+}
+
+function isParameter(variable: Scope.Variable): boolean {
+  return variable.defs.some((definition) => definition.type === "Parameter");
 }
 
 function report(context: Rule.RuleContext, node: Rule.Node): void {

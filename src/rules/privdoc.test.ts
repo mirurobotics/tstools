@@ -149,6 +149,18 @@ ruleTester.run("privdoc", privdoc, {
       "}",
       "export { Outer };",
     ),
+    source(
+      "/** Runs the job. */",
+      "function run() {}",
+      "namespace jobs {",
+      "  namespace hidden {",
+      "    export const api = run;",
+      "  }",
+      "  export const handlers = registry;",
+      "}",
+      "const registry = [jobs, run];",
+      "export { jobs };",
+    ),
   ],
   invalid: [
     {
