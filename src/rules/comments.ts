@@ -81,11 +81,11 @@ function isDocOf(
   comment: Comment,
   node: Rule.Node,
 ): boolean {
-  return (
-    isOwnLine(sourceCode, comment) &&
-    sourceCode.getLoc(comment).end.line + 1 ===
-      sourceCode.getLoc(node).start.line
-  );
+  if (!isOwnLine(sourceCode, comment)) {
+    return false;
+  }
+  const end = sourceCode.getLoc(comment).end.line;
+  return end + 1 === sourceCode.getLoc(node).start.line;
 }
 
 function isOwnLine(sourceCode: SourceCode, comment: Comment): boolean {
