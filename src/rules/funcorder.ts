@@ -1,5 +1,6 @@
 import type { Rule, Scope, SourceCode } from "eslint";
 
+import { isTypeWrapper } from "./binding.js";
 import type {
   ClassMember,
   Definition,
@@ -19,12 +20,6 @@ export const EXPORTS = new Set([
   "ExportNamedDeclaration",
 ]);
 const THIS_MEMBER = "MemberExpression[object.type='ThisExpression']";
-const TYPE_WRAPPERS: ReadonlySet<string> = new Set([
-  "TSAsExpression",
-  "TSNonNullExpression",
-  "TSSatisfiesExpression",
-  "TSTypeAssertion",
-]);
 const WRITE_PARENTS = new Set(["ArrayPattern", "RestElement"]);
 const WRITE_LEFTS = new Set([
   "AssignmentExpression",
@@ -296,9 +291,7 @@ function isWritten(member: MemberNode): boolean {
 
 function unwrapType(node: Rule.Node): Rule.Node {
   const { parent } = node;
-  return parent !== null && TYPE_WRAPPERS.has(parent.type)
-    ? unwrapType(parent)
-    : node;
+  return isTypeWrapper(parent) ? unwrapType(parent) : node;
 }
 
 function isPlainMethod(member: ClassMember): boolean {
