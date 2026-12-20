@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { runEslint, runPrettier, runTsc } from "./external.js";
-import { LintError, runLint, type LintOptions } from "./lint.js";
+import { LintError, type LintOptions, runLint } from "./lint.js";
 
 vi.mock("./external.js", () => ({
   runEslint: vi.fn(() => true),

@@ -1,6 +1,6 @@
 import type { AST, Rule, SourceCode } from "eslint";
 
-import { commentRuns, type Comment } from "./comments.js";
+import { type Comment, commentRuns } from "./comments.js";
 
 interface CommentLine {
   loc: AST.SourceLocation;
