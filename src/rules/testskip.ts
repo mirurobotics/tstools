@@ -41,7 +41,7 @@ export const testskip: Rule.RuleModule = {
     };
     return {
       Program: (): void => {
-        for (const alias of aliasReferences(context.sourceCode)) {
+        for (const alias of aliasIdentifiers(context.sourceCode)) {
           report(context, alias, alias.name);
         }
       },
@@ -57,7 +57,7 @@ export const testskip: Rule.RuleModule = {
   },
 };
 
-function aliasReferences(sourceCode: SourceCode): ReferenceIdentifier[] {
+function aliasIdentifiers(sourceCode: SourceCode): ReferenceIdentifier[] {
   return sourceCode.scopeManager.scopes
     .flatMap((scope) => scope.references)
     .map((reference) => reference.identifier)
