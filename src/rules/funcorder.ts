@@ -7,11 +7,16 @@ type MemberType = "MethodDefinition" | "PropertyDefinition";
 type ClassMember = Extract<Rule.Node, { type: MemberType }>;
 type MemberNode = Extract<Rule.Node, { type: "MemberExpression" }>;
 
-interface Definition {
+interface Owner {
+  node: Rule.Node;
   name: string;
-  owner: string | undefined;
+}
+
+interface Definition {
+  key: string;
+  owner: Owner | undefined;
   node: FunctionNode;
-  callees: Set<string>;
+  callees: Set<Definition>;
 }
 
 interface Misplacement {
@@ -56,7 +61,7 @@ export const funcorder: Rule.RuleModule = {
           context.report({
             node: callee.node,
             messageId: "misplaced",
-            data: { callee: callee.name, caller: caller.name },
+            data: { callee: label(callee), caller: label(caller) },
           });
         }
       },
@@ -72,27 +77,30 @@ function toDefinition(node: FunctionNode): Definition | undefined {
   ) {
     return methodDefinition(node, parent);
   }
-  const name = topLevelName(node);
-  if (name === undefined) {
+  const key = topLevelName(node);
+  if (key === undefined) {
     return undefined;
   }
-  return { name, owner: undefined, node, callees: new Set<string>() };
+  return { key, owner: undefined, node, callees: new Set<Definition>() };
 }
 
 function methodDefinition(
   node: FunctionNode,
   member: ClassMember,
 ): Definition | undefined {
-  const owner = className(member.parent.parent);
-  const name = memberName(member);
-  if (owner === undefined || name === undefined) {
+  const owner = classOwner(member.parent.parent);
+  const key = memberName(member);
+  if (owner === undefined || key === undefined) {
     return undefined;
   }
-  return { name: `${owner}.${name}`, owner, node, callees: new Set<string>() };
+  return { key, owner, node, callees: new Set<Definition>() };
 }
 
-function className(node: Rule.Node | null): string | undefined {
-  return node?.type === "ClassDeclaration" ? node.id?.name : undefined;
+function classOwner(node: Rule.Node | null): Owner | undefined {
+  if (node?.type !== "ClassDeclaration" || !node.id) {
+    return undefined;
+  }
+  return { node, name: node.id.name };
 }
 
 function topLevelName(node: FunctionNode): string | undefined {
@@ -124,7 +132,7 @@ function addReferenceCallees(
   for (const callee of definitions) {
     for (const variable of declaredVariables(sourceCode, callee)) {
       for (const reference of variable.references) {
-        callerOf(definitions, reference.from)?.callees.add(callee.name);
+        callerOf(definitions, reference.from)?.callees.add(callee);
       }
     }
   }
@@ -134,13 +142,13 @@ function declaredVariables(
   sourceCode: SourceCode,
   definition: Definition,
 ): Scope.Variable[] {
-  const { node, name, owner } = definition;
+  const { node, key, owner } = definition;
   if (owner !== undefined) {
     return [];
   }
   const declaration = node.type === "FunctionDeclaration" ? node : node.parent;
   const variables = sourceCode.getDeclaredVariables(declaration);
-  return variables.filter((variable) => variable.name === name);
+  return variables.filter((variable) => variable.name === key);
 }
 
 function addMemberCallees(
@@ -150,9 +158,9 @@ function addMemberCallees(
 ): void {
   for (const member of members) {
     const caller = callerOf(definitions, sourceCode.getScope(member));
-    const name = memberName(member);
-    if (caller?.owner !== undefined && name !== undefined) {
-      caller.callees.add(`${caller.owner}.${name}`);
+    const callee = methodNamed(definitions, caller?.owner, memberName(member));
+    if (caller !== undefined && callee !== undefined) {
+      caller.callees.add(callee);
     }
   }
 }
@@ -182,6 +190,22 @@ function memberName(node: ClassMember | MemberNode): string | undefined {
   return key.type === "Identifier" ? key.name : undefined;
 }
 
+function methodNamed(
+  definitions: Definition[],
+  owner: Owner | undefined,
+  key: string | undefined,
+): Definition | undefined {
+  if (owner === undefined || key === undefined) {
+    return undefined;
+  }
+  for (const definition of definitions) {
+    if (definition.owner?.node === owner.node && definition.key === key) {
+      return definition;
+    }
+  }
+  return undefined;
+}
+
 function misplaced(definitions: Definition[]): Misplacement[] {
   const misplacements: Misplacement[] = [];
   for (const [index, callee] of definitions.entries()) {
@@ -199,42 +223,41 @@ function lastCaller(
 ): Definition | undefined {
   let last: Definition | undefined;
   for (const caller of definitions) {
-    if (isCaller(definitions, caller, callee)) {
+    if (isCaller(caller, callee)) {
       last = caller;
     }
   }
   return last;
 }
 
-function isCaller(
-  definitions: Definition[],
-  caller: Definition,
-  callee: Definition,
-): boolean {
+function isCaller(caller: Definition, callee: Definition): boolean {
   return (
-    caller.callees.has(callee.name) &&
-    !reaches(definitions, callee.name, caller.name, new Set<string>())
+    caller.callees.has(callee) &&
+    !reaches(callee, caller, new Set<Definition>())
   );
 }
 
 function reaches(
-  definitions: Definition[],
-  from: string,
-  target: string,
-  seen: Set<string>,
+  from: Definition,
+  target: Definition,
+  seen: Set<Definition>,
 ): boolean {
   if (from === target) {
     return true;
   }
-  const definition = definitions.find(({ name }) => name === from);
-  if (definition === undefined || seen.has(from)) {
+  if (seen.has(from)) {
     return false;
   }
   seen.add(from);
-  for (const next of definition.callees) {
-    if (reaches(definitions, next, target, seen)) {
+  for (const next of from.callees) {
+    if (reaches(next, target, seen)) {
       return true;
     }
   }
   return false;
+}
+
+function label(definition: Definition): string {
+  const { key, owner } = definition;
+  return owner === undefined ? key : `${owner.name}.${key}`;
 }

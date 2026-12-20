@@ -53,6 +53,21 @@ ruleTester.run("funcorder", funcorder, {
       "  }",
       "};",
     ),
+    source(
+      "function first() {",
+      "  class Job {",
+      "    step() {}",
+      "  }",
+      "}",
+      "function second() {",
+      "  class Job {",
+      "    run() {",
+      "      this.step();",
+      "    }",
+      "    step() {}",
+      "  }",
+      "}",
+    ),
   ],
   invalid: [
     {
