@@ -193,4 +193,10 @@ describe("varname test files", () => {
     const messages = lint(TEST_CASE, file);
     expect(messages.map((message) => message.ruleId)).toEqual(ruleIds);
   });
+
+  it("should report other short names in test files", () => {
+    const code = source("function run() {", "  let xy = 1;", "}");
+    const messages = lint(code, "tests/run.ts");
+    expect(messages.map((message) => message.ruleId)).toEqual(["miru/varname"]);
+  });
 });
