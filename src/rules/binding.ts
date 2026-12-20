@@ -1,0 +1,38 @@
+import type { Scope, SourceCode } from "eslint";
+
+type Identifier = Scope.Definition["name"];
+type Node = Parameters<SourceCode["getAncestors"]>[0];
+
+const MODULE_BLOCKS = new Set<string>(["Program", "TSModuleDeclaration"]);
+const DECLARATION_FILE = /\.d\.[cm]?ts$/;
+
+export function isDeclarationFile(filename: string): boolean {
+  return DECLARATION_FILE.test(filename);
+}
+
+export function isAmbient(sourceCode: SourceCode, node: Node): boolean {
+  return [...sourceCode.getAncestors(node), node].some(
+    (ancestor) => "declare" in ancestor && ancestor.declare === true,
+  );
+}
+
+export function isModuleScope(scope: Scope.Scope): boolean {
+  return MODULE_BLOCKS.has(scope.block.type);
+}
+
+export function isShorthandField(
+  sourceCode: SourceCode,
+  identifier: Identifier,
+): boolean {
+  const field = bindingParent(sourceCode, identifier);
+  return field?.type === "Property" && field.shorthand;
+}
+
+export function bindingParent(
+  sourceCode: SourceCode,
+  identifier: Identifier,
+): Node | undefined {
+  const ancestors = sourceCode.getAncestors(identifier);
+  const parent = ancestors.at(-1);
+  return parent?.type === "AssignmentPattern" ? ancestors.at(-2) : parent;
+}
