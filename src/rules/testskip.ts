@@ -99,12 +99,10 @@ function destructuredSkips(pattern: Pattern): Skip[] {
 }
 
 function isSkipProperty(property: PatternProperty): boolean {
-  return (
-    property.type === "Property" &&
-    !property.computed &&
-    property.key.type === "Identifier" &&
-    property.key.name === SKIP
-  );
+  if (property.type !== "Property" || property.computed) {
+    return false;
+  }
+  return property.key.type === "Identifier" && property.key.name === SKIP;
 }
 
 function memberSkips(
@@ -133,13 +131,13 @@ function isSkipAccess(
   const index = ancestors.findLastIndex((node) => !isTypeWrapper(node));
   const member = ancestors[index];
   const object = ancestors[index + 1] ?? identifier;
-  return (
-    member?.type === "MemberExpression" &&
-    member.object === object &&
-    !member.computed &&
-    member.property.type === "Identifier" &&
-    member.property.name === SKIP
-  );
+  if (member?.type !== "MemberExpression" || member.object !== object) {
+    return false;
+  }
+  if (member.computed || member.property.type !== "Identifier") {
+    return false;
+  }
+  return member.property.name === SKIP;
 }
 
 function modifierName(
@@ -147,18 +145,16 @@ function modifierName(
   member: Member,
 ): string | undefined {
   const { property } = member;
-  const root = rootCallee(member.object);
-  if (
-    member.computed ||
-    property.type !== "Identifier" ||
-    root.type !== "Identifier"
-  ) {
+  if (member.computed || property.type !== "Identifier") {
     return undefined;
   }
-  const isModifier =
-    SKIP_MODIFIERS.has(property.name) &&
-    isTestName(sourceCode, root, TEST_CALLEES);
-  return isModifier ? `${root.name}.${property.name}` : undefined;
+  const root = rootCallee(member.object);
+  if (root.type !== "Identifier" || !SKIP_MODIFIERS.has(property.name)) {
+    return undefined;
+  }
+  return isTestName(sourceCode, root, TEST_CALLEES)
+    ? `${root.name}.${property.name}`
+    : undefined;
 }
 
 function isTestName(

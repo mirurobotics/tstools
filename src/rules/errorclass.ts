@@ -10,11 +10,10 @@ export function isErrorClass(reference: Reference): boolean {
     case "Identifier":
       return isErrorClassName(reference.name);
     case "MemberExpression":
-      return (
-        !reference.computed &&
-        reference.property.type === "Identifier" &&
-        isErrorClassName(reference.property.name)
-      );
+      if (reference.computed || reference.property.type !== "Identifier") {
+        return false;
+      }
+      return isErrorClassName(reference.property.name);
     default:
       return false;
   }

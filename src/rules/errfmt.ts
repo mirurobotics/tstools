@@ -31,12 +31,11 @@ export const errfmt: Rule.RuleModule = {
   create(context) {
     const checkCall = (node: CallNode): void => {
       const [message] = node.arguments;
+      if (message === undefined) {
+        return;
+      }
       const reference = constructedClass(context.sourceCode, node);
-      if (
-        message !== undefined &&
-        reference !== null &&
-        isErrorClass(reference)
-      ) {
+      if (reference !== null && isErrorClass(reference)) {
         checkMessage(context, message);
       }
     };

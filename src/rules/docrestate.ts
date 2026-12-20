@@ -90,12 +90,10 @@ function checkDeclaration(context: Rule.RuleContext, node: Rule.Node): void {
   const { sourceCode } = context;
   const name = declaredName(node);
   const doc = docComment(sourceCode, node);
-  if (
-    name === undefined ||
-    doc === undefined ||
-    isInBody(sourceCode, doc) ||
-    !restates(name, doc)
-  ) {
+  if (name === undefined || doc === undefined) {
+    return;
+  }
+  if (isInBody(sourceCode, doc) || !restates(name, doc)) {
     return;
   }
   context.report({
@@ -155,10 +153,10 @@ function restates(name: string, doc: Comment): boolean {
   const words = text.split(NON_WORD).filter((word) => word !== "");
   const nameWords = [...splitName(name), name.toLowerCase()];
   const isNameWord = (word: string): boolean => matchesAny(word, nameWords);
-  return (
-    words.some(isNameWord) &&
-    words.every((word) => FILLER_WORDS.has(word) || isNameWord(word))
-  );
+  if (!words.some(isNameWord)) {
+    return false;
+  }
+  return words.every((word) => FILLER_WORDS.has(word) || isNameWord(word));
 }
 
 function proseText(doc: Comment): string {
@@ -174,12 +172,14 @@ function hasSymbols(text: string): boolean {
 
 function hasSingleQuoted(text: string): boolean {
   const chars = [...text];
-  return chars.some(
-    (char, index) =>
-      char === "'" &&
-      !isWordChar(chars[index - 1] ?? "") &&
-      chars.indexOf("'", index + 1) > index + 1,
-  );
+  return chars.some((_char, index) => isQuoteStart(chars, index));
+}
+
+function isQuoteStart(chars: string[], index: number): boolean {
+  if (chars[index] !== "'" || isWordChar(chars[index - 1] ?? "")) {
+    return false;
+  }
+  return chars.indexOf("'", index + 1) > index + 1;
 }
 
 function isSymbol(token: string): boolean {
@@ -210,20 +210,25 @@ function splitName(name: string): string[] {
 function isBoundary(chars: string[], index: number): boolean {
   const previous = chars[index - 1] ?? "";
   const current = chars[index] ?? "";
-  if (
-    SEPARATORS.has(current) ||
-    SEPARATORS.has(previous) ||
-    (LOWER.test(previous) && UPPER.test(current)) ||
-    DIGIT.test(previous) !== DIGIT.test(current)
-  ) {
+  if (SEPARATORS.has(current) || SEPARATORS.has(previous)) {
     return true;
   }
-  return (
-    UPPER.test(previous) &&
-    UPPER.test(current) &&
-    LOWER.test(chars[index + 1] ?? "") &&
-    !isPluralS(chars, index + 1)
-  );
+  if (LOWER.test(previous) && UPPER.test(current)) {
+    return true;
+  }
+  if (DIGIT.test(previous) !== DIGIT.test(current)) {
+    return true;
+  }
+  return isAcronymEnd(chars, index);
+}
+
+function isAcronymEnd(chars: string[], index: number): boolean {
+  const previous = chars[index - 1] ?? "";
+  const current = chars[index] ?? "";
+  if (!UPPER.test(previous) || !UPPER.test(current)) {
+    return false;
+  }
+  return LOWER.test(chars[index + 1] ?? "") && !isPluralS(chars, index + 1);
 }
 
 function isPluralS(chars: string[], index: number): boolean {
