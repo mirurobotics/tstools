@@ -136,6 +136,23 @@ ruleTester.run("funcorder", funcorder, {
     {
       code: source(
         "class Job {",
+        "  handler = () => {};",
+        "  run() {",
+        "    (this.handler ??= () => {})();",
+        "  }",
+        "}",
+      ),
+      errors: [
+        {
+          message:
+            "function `Job.handler` should be below its last caller `Job.run`",
+          line: 2,
+        },
+      ],
+    },
+    {
+      code: source(
+        "class Job {",
         '  "step"() {}',
         "  run() {",
         "    this.step();",

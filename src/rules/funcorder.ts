@@ -266,6 +266,9 @@ function isWritten(member: MemberNode): boolean {
   if (parent.type === "Property") {
     return parent.parent.type === "ObjectPattern" && parent.value === member;
   }
+  if (parent.type === "AssignmentExpression" && parent.operator !== "=") {
+    return false;
+  }
   if (WRITE_LEFTS.has(parent.type)) {
     return "left" in parent && parent.left === member;
   }
