@@ -146,6 +146,15 @@ ruleTester.run("privdoc", privdoc, {
       errors: [outsideApi(1)],
     },
     {
+      code: source(
+        "/** Sets up the job. */",
+        "function setup() {}",
+        "function run() {}",
+        "export default (setup, run);",
+      ),
+      errors: [outsideApi(1)],
+    },
+    {
       code: source("/**", " * Runs the job.", " */", "function run() {}"),
       errors: [{ ...outsideApi(1), column: 1, endLine: 3 }],
     },
