@@ -3,7 +3,9 @@ import type { AST, Rule, SourceCode } from "eslint";
 type OperationType = "BinaryExpression" | "LogicalExpression";
 type Operation = Extract<Rule.Node, { type: OperationType }>;
 type Operand = Operation["left"];
-type Block = Extract<Rule.Node, { type: "BlockStatement" }>;
+
+const UNFORCED_OPERATION =
+  ":matches(BinaryExpression, LogicalExpression):not(:has(:function > BlockStatement > *))";
 
 interface Chain {
   operator: string;
@@ -21,24 +23,10 @@ export const exprwrap: Rule.RuleModule = {
     },
   },
   create(context) {
-    const chains: Chain[] = [];
-    const bodies: Block[] = [];
-    const collect = (node: Operation): void => {
-      if (!isChained(node)) {
-        chains.push(operationChain(node));
-      }
-    };
     return {
-      BinaryExpression: collect,
-      LogicalExpression: collect,
-      ":function > BlockStatement": (node: Block): void => {
-        if (node.body.length > 0) {
-          bodies.push(node);
-        }
-      },
-      "Program:exit": (): void => {
-        for (const chain of chains) {
-          checkChain(context, chain, bodies);
+      [UNFORCED_OPERATION]: (node: Operation): void => {
+        if (!isChained(node)) {
+          checkChain(context, operationChain(node));
         }
       },
     };
@@ -69,15 +57,11 @@ function operationChain(root: Operation): Chain {
   return chain;
 }
 
-function checkChain(
-  context: Rule.RuleContext,
-  chain: Chain,
-  bodies: Block[],
-): void {
-  const { sourceCode } = context;
-  if (isAllowed(sourceCode, chain, bodies)) {
+function checkChain(context: Rule.RuleContext, chain: Chain): void {
+  if (isConcatenation(chain)) {
     return;
   }
+  const { sourceCode } = context;
   for (const operation of chain.operations) {
     const operator = wrappedOperator(sourceCode, operation);
     if (operator !== undefined) {
@@ -93,19 +77,6 @@ function isOperation(node: Rule.Node | Operand): node is Operation {
   return node.type === "BinaryExpression" || node.type === "LogicalExpression";
 }
 
-function isAllowed(
-  sourceCode: SourceCode,
-  chain: Chain,
-  bodies: Block[],
-): boolean {
-  if (isConcatenation(chain)) {
-    return true;
-  }
-  return chain.operands.some((operand) =>
-    bodies.some((body) => isWithin(sourceCode, body, operand)),
-  );
-}
-
 function isConcatenation(chain: Chain): boolean {
   return chain.operator === "+" && chain.operands.some(isString);
 }
@@ -115,16 +86,6 @@ function isString(node: Operand): boolean {
     return true;
   }
   return node.type === "Literal" && typeof node.value === "string";
-}
-
-function isWithin(
-  sourceCode: SourceCode,
-  inner: Block,
-  outer: Operand,
-): boolean {
-  const [innerStart, innerEnd] = sourceCode.getRange(inner);
-  const [outerStart, outerEnd] = sourceCode.getRange(outer);
-  return outerStart <= innerStart && innerEnd <= outerEnd;
 }
 
 function wrappedOperator(
