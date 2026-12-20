@@ -1,10 +1,11 @@
 import type { Linter } from "eslint";
 
+import { funccomment } from "./funccomment.js";
 import { funclen } from "./funclen.js";
 import { todoissue } from "./todoissue.js";
 import { varname } from "./varname.js";
 
-const rules = { funclen, todoissue, varname };
+const rules = { funccomment, funclen, todoissue, varname };
 
 export const miruConfig: Linter.Config = {
   plugins: { miru: { rules } },
