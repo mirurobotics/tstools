@@ -37,6 +37,12 @@ ruleTester.run("funccomment", funccomment, {
       "}",
     ),
     source(
+      'describe("job", () => {',
+      "  // Retries.",
+      '  it("retries", () => {});',
+      "});",
+    ),
+    source(
       "function table() {",
       "  // prettier-ignore",
       "  return [1,0,0, 0,1,0];",
@@ -121,6 +127,17 @@ ruleTester.run("funccomment", funccomment, {
         "    call();",
         "  };",
         "}",
+      ),
+      errors: [{ messageId: "inBody", line: 3 }],
+    },
+    {
+      code: source(
+        'describe.each([1])("job %d", () => {',
+        '  it("runs", () => {',
+        "    // Start.",
+        "    call();",
+        "  });",
+        "});",
       ),
       errors: [{ messageId: "inBody", line: 3 }],
     },

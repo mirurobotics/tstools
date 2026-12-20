@@ -1,5 +1,7 @@
 import type { Rule, SourceCode } from "eslint";
 
+import { isDescribeCallback } from "./describe.js";
+
 type Comment = ReturnType<SourceCode["getAllComments"]>[number];
 
 const DIRECTIVE = /^\s*(?:eslint\b|@ts-|prettier-ignore)/u;
@@ -17,7 +19,9 @@ export const funccomment: Rule.RuleModule = {
     const bodies: Rule.Node[] = [];
     return {
       ":function > BlockStatement": (node: Rule.Node): void => {
-        bodies.push(node);
+        if (!isDescribeCallback(node.parent)) {
+          bodies.push(node);
+        }
       },
       "Program:exit": (): void => {
         const { sourceCode } = context;
