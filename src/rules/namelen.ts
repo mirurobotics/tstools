@@ -95,21 +95,18 @@ function checkBindings(context: Rule.RuleContext): void {
   );
   const seen = new Set<Name>();
   for (const variable of variables) {
-    const definitions = variable.defs.filter(
-      (definition) =>
-        isNamed(definition) &&
-        !seen.has(definition.name) &&
-        isChecked(sourceCode, definition),
-    );
-    variable.defs.forEach((definition) => seen.add(definition.name));
-    const [strictest] = definitions
-      .map((definition) => ({
-        definition,
-        limit: bindingLimit(sourceCode, variable.scope, definition),
-      }))
+    const [strictest] = variable.defs
+      .filter(
+        (definition) => isNamed(definition) && !seen.has(definition.name),
+      )
+      .flatMap((definition) => {
+        const limit = definitionLimit(sourceCode, variable.scope, definition);
+        return limit === undefined ? [] : [{ name: definition.name, limit }];
+      })
       .sort((left, right) => left.limit - right.limit);
+    variable.defs.forEach((definition) => seen.add(definition.name));
     if (strictest !== undefined) {
-      checkName(context, strictest.definition.name, strictest.limit);
+      checkName(context, strictest.name, strictest.limit);
     }
   }
 }
@@ -118,29 +115,22 @@ function isNamed(definition: Scope.Definition): boolean {
   return definition.name.type === "Identifier";
 }
 
-function isChecked(
-  sourceCode: SourceCode,
-  definition: Scope.Definition,
-): boolean {
-  if (isAmbient(sourceCode, definition.name)) {
-    return false;
-  }
-  if (ITEM_DEFINITIONS.has(definition.type)) {
-    return true;
-  }
-  return (
-    BINDING_DEFINITIONS.has(definition.type) &&
-    !isShorthandField(sourceCode, definition.name)
-  );
-}
-
-function bindingLimit(
+function definitionLimit(
   sourceCode: SourceCode,
   scope: Scope.Scope,
   definition: Scope.Definition,
-): number {
+): number | undefined {
+  if (isAmbient(sourceCode, definition.name)) {
+    return undefined;
+  }
   if (ITEM_DEFINITIONS.has(definition.type)) {
     return MAX_CHARS;
+  }
+  if (
+    !BINDING_DEFINITIONS.has(definition.type) ||
+    isShorthandField(sourceCode, definition.name)
+  ) {
+    return undefined;
   }
   const isModuleVariable =
     definition.type === "Variable" && isModuleScope(scope);

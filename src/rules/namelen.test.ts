@@ -253,6 +253,13 @@ ruleTester.run("namelen", namelen, {
       errors: [tooLong("localNameOverLimitXyz", 20, 3, 9)],
     },
     {
+      code: source(
+        "function overloadNameOverTheLimitXyzwvut(): void;",
+        "function overloadNameOverTheLimitXyzwvut() {}",
+      ),
+      errors: [tooLong("overloadNameOverTheLimitXyzwvut", 30, 1, 10)],
+    },
+    {
       code: DECLARED_TYPE,
       filename: "types.ts",
       errors: [tooLong("DeclaredTypeAliasThatIsFarTooLong", 30, 1, 13)],
