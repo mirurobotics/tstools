@@ -14,7 +14,6 @@ const SCOPE_TYPES = new Set([
   "ArrowFunctionExpression",
   "FunctionDeclaration",
   "FunctionExpression",
-  "Program",
 ]);
 
 export const fieldassert: Rule.RuleModule = {
@@ -95,7 +94,10 @@ function rootReceiver(node: Operand, hasField: boolean): string | undefined {
 }
 
 function enclosingScope(node: Rule.Node): Rule.Node {
-  return SCOPE_TYPES.has(node.type) ? node : enclosingScope(node.parent);
+  const { parent } = node;
+  return parent === null || SCOPE_TYPES.has(node.type)
+    ? node
+    : enclosingScope(parent);
 }
 
 function reportReceivers(
