@@ -2,6 +2,9 @@ import type { Rule } from "eslint";
 
 type Callee = Extract<Rule.Node, { type: "CallExpression" }>["callee"];
 type Member = Extract<Rule.Node, { type: "MemberExpression" }>;
+type Identifier = Extract<Callee, { type: "Identifier" }>;
+
+export const EQUALITY_MATCHERS = new Set(["toBe", "toEqual", "toStrictEqual"]);
 
 export function isExpect(node: Callee): boolean {
   return (
@@ -11,6 +14,10 @@ export function isExpect(node: Callee): boolean {
       isIdentifier(node.property, "soft") &&
       isIdentifier(node.object, "expect"))
   );
+}
+
+export function isAssert(node: Callee): node is Identifier {
+  return isIdentifier(node, "assert");
 }
 
 function isIdentifier(
