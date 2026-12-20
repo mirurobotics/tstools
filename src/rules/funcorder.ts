@@ -1,41 +1,18 @@
 import type { Rule, Scope, SourceCode } from "eslint";
 
+import type {
+  ClassMember,
+  Definition,
+  FreeFunction,
+  FunctionNode,
+  Method,
+} from "./callgraph.js";
+import { misplaced } from "./callgraph.js";
 import { outermostAssertion } from "./funclen.js";
 
-type FunctionType =
-  "ArrowFunctionExpression" | "FunctionDeclaration" | "FunctionExpression";
-type FunctionNode = Extract<Rule.Node, { type: FunctionType }>;
-type MemberType = "MethodDefinition" | "PropertyDefinition";
-type ClassMember = Extract<Rule.Node, { type: MemberType }>;
 type MemberNode = Extract<Rule.Node, { type: "MemberExpression" }>;
-type ClassNode = Extract<Rule.Node, { type: "ClassDeclaration" }>;
-
-interface FreeFunction {
-  kind: "function";
-  key: string;
-  declaration: Rule.Node;
-  node: FunctionNode;
-  callees: Set<Definition>;
-}
-
-interface Method {
-  kind: "method";
-  key: string;
-  name: string;
-  owner: ClassNode;
-  member: ClassMember;
-  node: FunctionNode;
-  callees: Set<Definition>;
-}
-
-type Definition = FreeFunction | Method;
 
 type NodeIndex = Map<Scope.Scope["block"], Definition>;
-
-interface Misplacement {
-  callee: Definition;
-  caller: Definition;
-}
 
 const EXPORTS = new Set(["ExportDefaultDeclaration", "ExportNamedDeclaration"]);
 const THIS_MEMBER = "MemberExpression[object.type='ThisExpression']";
@@ -277,47 +254,6 @@ function isWritten(member: MemberNode): boolean {
 
 function isPlainMethod(member: ClassMember): boolean {
   return member.type === "PropertyDefinition" || member.kind === "method";
-}
-
-function misplaced(definitions: Definition[]): Misplacement[] {
-  return definitions.flatMap((callee, index) => {
-    const reached = reachableFrom(callee);
-    const caller = definitions
-      .slice(index + 1)
-      .findLast((candidate) => isCaller(candidate, callee, reached));
-    return caller === undefined ? [] : [{ callee, caller }];
-  });
-}
-
-function reachableFrom(start: Definition): Set<Definition> {
-  const reached = new Set<Definition>();
-  const pending = [start];
-  for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
-    const unseen = [...next.callees].filter((callee) => !reached.has(callee));
-    for (const callee of unseen) {
-      reached.add(callee);
-      pending.push(callee);
-    }
-  }
-  return reached;
-}
-
-function isCaller(
-  caller: Definition,
-  callee: Definition,
-  reached: Set<Definition>,
-): boolean {
-  return (
-    caller.callees.has(callee) &&
-    !reached.has(caller) &&
-    !isInside(caller.node, callee.node)
-  );
-}
-
-function isInside(node: Rule.Node | null, outer: Rule.Node): boolean {
-  return (
-    node !== null && (node.parent === outer || isInside(node.parent, outer))
-  );
 }
 
 function label(definition: Definition): string {
