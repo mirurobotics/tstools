@@ -109,6 +109,16 @@ ruleTester.run("privdoc", privdoc, {
     ),
     source("/**", " * @type {number}", " */", "const retries = 3;"),
     source(
+      '/** @import { Job } from "./job.js" */',
+      "const retries = 3;",
+      "/** @satisfies {Config} */",
+      "const config = {};",
+      "/** @template T */",
+      "function identity(value) {}",
+      "/** @typedef {{ id: string }} Job */",
+      "const jobs = [];",
+    ),
+    source(
       "/** @type {",
       " * { retries: number }",
       " * } */",
@@ -202,6 +212,14 @@ ruleTester.run("privdoc", privdoc, {
         "/** Runs the job. */",
         "function run() {}",
         "module[exports] = run;",
+      ),
+      errors: [outsideApi(1)],
+    },
+    {
+      code: source(
+        "/** Internal key. */",
+        "const secret = Symbol();",
+        "export const api = { [secret]: true };",
       ),
       errors: [outsideApi(1)],
     },

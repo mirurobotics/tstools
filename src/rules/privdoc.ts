@@ -50,11 +50,7 @@ const EXPORT_PARENTS = new Set([
   "ExportSpecifier",
   "TSExportAssignment",
 ]);
-const COLLECTION_TYPES = new Set([
-  "ArrayExpression",
-  "ObjectExpression",
-  "Property",
-]);
+const COLLECTION_TYPES = new Set(["ArrayExpression", "ObjectExpression"]);
 const SEPARATORS = new Set([",", ";"]);
 const TYPE_TAG = /^[\s*]*(?:@(?:import|satisfies|template|type|typedef)\b|$)/u;
 const TYPE_EXPRESSION = /\{[^{}]*\}/gu;
@@ -159,7 +155,7 @@ function isExportedValue(
   if (parent === null) {
     return false;
   }
-  if (isTypeWrapper(parent) || COLLECTION_TYPES.has(parent.type)) {
+  if (isWrapping(parent, node)) {
     return isExportedValue(sourceCode, parent, seen);
   }
   if (parent.type === "VariableDeclarator" && parent.init === node) {
@@ -169,6 +165,13 @@ function isExportedValue(
     );
   }
   return EXPORT_PARENTS.has(parent.type) || isExportsAssignment(parent);
+}
+
+function isWrapping(parent: Rule.Node, node: Rule.Node): boolean {
+  if (parent.type === "Property") {
+    return parent.value === node;
+  }
+  return isTypeWrapper(parent) || COLLECTION_TYPES.has(parent.type);
 }
 
 function isExportsAssignment(node: Rule.Node): boolean {
