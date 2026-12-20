@@ -40,6 +40,11 @@ ruleTester.run("mutableglobal", mutableglobal, {
     { code: "export let shared = 1;", errors: [error("shared")] },
     { code: "let pending;", errors: [error("pending")] },
     {
+      code: "let loaded = 0;",
+      filename: "load.ts",
+      errors: [error("loaded")],
+    },
+    {
       code: "let first = 1, second = 2;",
       errors: [
         { ...error("first"), line: 1, column: 5 },
@@ -56,6 +61,10 @@ ruleTester.run("mutableglobal", mutableglobal, {
     {
       code: "let Mode = 0;\ntype Mode = number;",
       errors: [{ ...error("Mode"), line: 1, column: 5 }],
+    },
+    {
+      code: "type Mode = number;\nlet Mode = 0;",
+      errors: [{ ...error("Mode"), line: 2, column: 5 }],
     },
     {
       code: "namespace Store { export let items = 0; }",
