@@ -34,6 +34,8 @@ ruleTester.run("errfmt", errfmt, {
     'new Error("EOF")',
     'new Error("")',
     'new Error("could not run...more")',
+    'class Job extends Base { constructor() { super("Bad."); } }',
+    'class RunError extends Error { constructor() { super("could not run"); class Job extends Base { constructor() { super("Bad."); } } } }',
   ],
   invalid: [
     {
@@ -79,6 +81,18 @@ ruleTester.run("errfmt", errfmt, {
     {
       code: "new Error(`could not read ${path}.`)",
       errors: [{ messageId: "trailingPunctuation" }],
+    },
+    {
+      code: 'class RunError extends Error { constructor() { super("Could not run"); } }',
+      errors: [{ messageId: "capitalized" }],
+    },
+    {
+      code: 'const RunError = class extends errors.ParseError { constructor() { super("could not run."); } }',
+      errors: [{ messageId: "trailingPunctuation" }],
+    },
+    {
+      code: 'class Job extends Base { constructor() { super(); class RunError extends Error { constructor() { super("Could not run"); } } } }',
+      errors: [{ messageId: "capitalized" }],
     },
     {
       code: 'new Error("Could not run. ")',
