@@ -3,6 +3,7 @@ import { builtinModules } from "node:module";
 import js from "@eslint/js";
 import { defineConfig, globalIgnores } from "eslint/config";
 import simpleImportSort from "eslint-plugin-simple-import-sort";
+import globals from "globals";
 import tseslint from "typescript-eslint";
 
 import { miruConfig, TEST_FILES } from "../../rules/plugin.js";
@@ -20,6 +21,10 @@ export default defineConfig(
   js.configs.recommended,
   tseslint.configs.recommended,
   miruConfig,
+  {
+    files: ["**/*.{cjs,js,jsx,mjs}"],
+    languageOptions: { globals: globals.node },
+  },
   {
     plugins: { "simple-import-sort": simpleImportSort },
     rules: {
