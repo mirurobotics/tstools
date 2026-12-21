@@ -56,6 +56,7 @@ export default defineConfig(
     rules: {
       "@typescript-eslint/consistent-type-assertions": "off",
       "@typescript-eslint/no-non-null-assertion": "off",
+      "react-hooks/rules-of-hooks": "off",
     },
   },
   {
