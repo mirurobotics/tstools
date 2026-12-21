@@ -5,8 +5,7 @@ import config from "./eslint.config.js";
 
 describe("shipped ESLint config", () => {
   it("should allow a test fixture to call its use callback", async () => {
-    const code =
-      "test.extend({ db: async ({}, use) => { await use(1); } });";
+    const code = "test.extend({ db: async ({}, use) => { await use(1); } });";
     expect(await hookRuleIds("src/db.test.ts", code)).toEqual([]);
   });
 
@@ -19,7 +18,10 @@ describe("shipped ESLint config", () => {
   });
 });
 
-async function hookRuleIds(filePath: string, code: string): Promise<string[]> {
+async function hookRuleIds(
+  filePath: string,
+  code: string,
+): Promise<Array<string | null>> {
   const eslint = new ESLint({
     overrideConfigFile: true,
     overrideConfig: config,
@@ -27,6 +29,6 @@ async function hookRuleIds(filePath: string, code: string): Promise<string[]> {
   const results = await eslint.lintText(code, { filePath });
   return results
     .flatMap((result) => result.messages)
-    .flatMap((message) => message.ruleId ?? [])
-    .filter((ruleId) => ruleId.startsWith("react-hooks/"));
+    .map((message) => message.ruleId)
+    .filter((ruleId) => ruleId === null || ruleId.startsWith("react-hooks/"));
 }
