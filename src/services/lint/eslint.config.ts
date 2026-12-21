@@ -2,6 +2,7 @@ import { builtinModules } from "node:module";
 
 import js from "@eslint/js";
 import { defineConfig, globalIgnores } from "eslint/config";
+import reactHooks from "eslint-plugin-react-hooks";
 import simpleImportSort from "eslint-plugin-simple-import-sort";
 import globals from "globals";
 import tseslint from "typescript-eslint";
@@ -20,6 +21,7 @@ export default defineConfig(
   globalIgnores(["dist/", "coverage/"]),
   js.configs.recommended,
   tseslint.configs.recommended,
+  reactHooks.configs.flat.recommended,
   miruConfig,
   {
     files: ["**/*.{cjs,js}"],
@@ -54,6 +56,7 @@ export default defineConfig(
     rules: {
       "@typescript-eslint/consistent-type-assertions": "off",
       "@typescript-eslint/no-non-null-assertion": "off",
+      "react-hooks/rules-of-hooks": "off",
     },
   },
   {
