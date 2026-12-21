@@ -22,8 +22,12 @@ export default defineConfig(
   tseslint.configs.recommended,
   miruConfig,
   {
-    files: ["**/*.{cjs,js,jsx,mjs}"],
+    files: ["**/*.{cjs,js,jsx}"],
     languageOptions: { globals: globals.node },
+  },
+  {
+    files: ["**/*.mjs"],
+    languageOptions: { globals: globals.nodeBuiltin },
   },
   {
     plugins: { "simple-import-sort": simpleImportSort },
