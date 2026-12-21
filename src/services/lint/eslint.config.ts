@@ -22,7 +22,7 @@ export default defineConfig(
   tseslint.configs.recommended,
   miruConfig,
   {
-    files: ["**/*.{cjs,js,jsx}"],
+    files: ["**/*.{cjs,js}"],
     languageOptions: { globals: globals.node },
   },
   {
