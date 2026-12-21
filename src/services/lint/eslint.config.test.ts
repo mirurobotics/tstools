@@ -10,8 +10,7 @@ describe("shipped ESLint config", () => {
   });
 
   it("should report a hook called conditionally in a component", async () => {
-    const code =
-      "export function App(on: boolean) { if (on) { useState(); } }";
+    const code = "export function App(on: boolean) { if (on) { useState(); } }";
     expect(await hookRuleIds("src/app.tsx", code)).toEqual([
       "react-hooks/rules-of-hooks",
     ]);
