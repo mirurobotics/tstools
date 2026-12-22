@@ -17,14 +17,15 @@ export const genericname: Rule.RuleModule = {
     docs: { description: "Disallow generic file and folder names" },
     schema: [],
     messages: {
-      generic: "path name `{{name}}` is generic; name it for what it holds",
+      generic:
+        "file or folder name `{{name}}` is generic; name it for what it holds",
     },
   },
   create(context) {
     return {
       Program: (node): void => {
         const path = relative(context.cwd, context.filename);
-        for (const name of pathNames(path).filter(isGeneric)) {
+        for (const name of fileAndFolderNames(path).filter(isGeneric)) {
           context.report({ node, messageId: "generic", data: { name } });
         }
       },
@@ -32,7 +33,7 @@ export const genericname: Rule.RuleModule = {
   },
 };
 
-function pathNames(path: string): string[] {
+function fileAndFolderNames(path: string): string[] {
   const { dir, base } = parse(path);
   return [...dir.split(sep), base.replace(/\..*/, "")];
 }
