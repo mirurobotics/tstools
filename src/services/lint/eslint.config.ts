@@ -32,6 +32,10 @@ export default defineConfig(
     languageOptions: { globals: globals.nodeBuiltin },
   },
   {
+    files: ["**/*.jsx"],
+    languageOptions: { globals: globals.browser },
+  },
+  {
     plugins: { "simple-import-sort": simpleImportSort },
     rules: {
       "simple-import-sort/imports": ["error", { groups: IMPORT_GROUPS }],
