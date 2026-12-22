@@ -64,7 +64,11 @@ export default defineConfig(
     },
   },
   {
-    files: ["**/bin/**", "**/scripts/**", "**/main.*", "**/cli.*"],
+    files: [
+      "**/bin/**",
+      "**/scripts/**",
+      "**/{main,cli}.{cjs,cts,js,jsx,mjs,mts,ts,tsx}",
+    ],
     rules: { "no-console": "off" },
   },
 );

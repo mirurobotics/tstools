@@ -9,6 +9,14 @@ describe("shipped ESLint config", () => {
     expect(await ruleIds("src/app.jsx", code)).toEqual(["no-undef"]);
   });
 
+  it.each(["tools/main.go", "docs/cli.md"])(
+    "should not lint %s, which isn't code",
+    async (filePath) => {
+      const matched = await shippedEslint().calculateConfigForFile(filePath);
+      expect(matched).toBeUndefined();
+    },
+  );
+
   it("should allow a test fixture to call its use callback", async () => {
     const code = "test.extend({ db: async ({}, use) => { await use(1); } });";
     expect(await hookRuleIds("src/db.test.ts", code)).toEqual([]);
@@ -35,12 +43,12 @@ async function ruleIds(
   filePath: string,
   code: string,
 ): Promise<Array<string | null>> {
-  const eslint = new ESLint({
-    overrideConfigFile: true,
-    overrideConfig: config,
-  });
-  const results = await eslint.lintText(code, { filePath });
+  const results = await shippedEslint().lintText(code, { filePath });
   return results
     .flatMap((result) => result.messages)
     .map((message) => message.ruleId);
+}
+
+function shippedEslint(): ESLint {
+  return new ESLint({ overrideConfigFile: true, overrideConfig: config });
 }
