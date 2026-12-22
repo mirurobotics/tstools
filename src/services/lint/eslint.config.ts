@@ -7,6 +7,7 @@ import simpleImportSort from "eslint-plugin-simple-import-sort";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 
+import { CODE_EXTENSIONS } from "../../extensions.js";
 import { miruConfig, TEST_FILES } from "../../rules/plugin.js";
 
 const IMPORT_GROUPS = [
@@ -64,7 +65,11 @@ export default defineConfig(
     },
   },
   {
-    files: ["**/bin/**", "**/scripts/**", "**/main.*", "**/cli.*"],
+    files: [
+      "**/bin/**",
+      "**/scripts/**",
+      ["**/{main,cli}.*", `**/*.${CODE_EXTENSIONS}`],
+    ],
     rules: { "no-console": "off" },
   },
 );

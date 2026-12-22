@@ -4,13 +4,14 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { CODE_EXTENSIONS } from "../../extensions.js";
 import type { LintOptions } from "./lint.js";
 
 const ESLINT_CONFIG = join(
   dirname(fileURLToPath(import.meta.url)),
   "eslint.config.js",
 );
-const CODE_GLOB = "**/*.{cjs,cts,js,jsx,mjs,mts,ts,tsx}";
+const CODE_GLOB = `**/*.${CODE_EXTENSIONS}`;
 
 export function runEslint(opts: LintOptions): boolean {
   const flags = ["--config", ESLINT_CONFIG, "--max-warnings=0"];

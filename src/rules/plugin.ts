@@ -1,5 +1,6 @@
 import type { Linter } from "eslint";
 
+import { CODE_EXTENSIONS } from "../extensions.js";
 import { commentedcode } from "./commentedcode.js";
 import { doclen } from "./doclen.js";
 import { docrestate } from "./docrestate.js";
@@ -38,7 +39,7 @@ const rules = {
   varname,
 };
 export const TEST_FILES = [
-  "**/*.{test,spec}.{cjs,cts,js,jsx,mjs,mts,ts,tsx}",
+  `**/*.{test,spec}.${CODE_EXTENSIONS}`,
   "**/test/**",
   "**/tests/**",
   "**/__tests__/**",
