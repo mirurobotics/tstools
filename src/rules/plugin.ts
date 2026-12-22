@@ -11,6 +11,7 @@ import { fieldassert } from "./fieldassert.js";
 import { funccomment } from "./funccomment.js";
 import { funclen } from "./funclen.js";
 import { funcorder } from "./funcorder.js";
+import { genericname } from "./genericname.js";
 import { mutableglobal } from "./mutableglobal.js";
 import { namelen } from "./namelen.js";
 import { privdoc } from "./privdoc.js";
@@ -30,6 +31,7 @@ const rules = {
   funccomment,
   funclen,
   funcorder,
+  genericname,
   mutableglobal,
   namelen,
   privdoc,
