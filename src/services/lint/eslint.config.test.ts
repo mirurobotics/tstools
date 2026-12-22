@@ -17,6 +17,14 @@ describe("shipped ESLint config", () => {
     },
   );
 
+  it.each([
+    ["src/main.ts", []],
+    ["src/cli.test.ts", []],
+    ["src/app.ts", ["no-console"]],
+  ])("should lint console.log in %s with %j", async (filePath, expected) => {
+    expect(await ruleIds(filePath, "console.log(1);")).toEqual(expected);
+  });
+
   it("should allow a test fixture to call its use callback", async () => {
     const code = "test.extend({ db: async ({}, use) => { await use(1); } });";
     expect(await hookRuleIds("src/db.test.ts", code)).toEqual([]);
