@@ -4,6 +4,11 @@ import { describe, expect, it } from "vitest";
 import config from "./eslint.config.js";
 
 describe("shipped ESLint config", () => {
+  it("should lint a .jsx component with browser globals", async () => {
+    const code = "export const App = () => <a>{document.title}{missing}</a>;";
+    expect(await ruleIds("src/app.jsx", code)).toEqual(["no-undef"]);
+  });
+
   it("should allow a test fixture to call its use callback", async () => {
     const code = "test.extend({ db: async ({}, use) => { await use(1); } });";
     expect(await hookRuleIds("src/db.test.ts", code)).toEqual([]);
@@ -21,6 +26,15 @@ async function hookRuleIds(
   filePath: string,
   code: string,
 ): Promise<Array<string | null>> {
+  return (await ruleIds(filePath, code)).filter(
+    (ruleId) => ruleId === null || ruleId.startsWith("react-hooks/"),
+  );
+}
+
+async function ruleIds(
+  filePath: string,
+  code: string,
+): Promise<Array<string | null>> {
   const eslint = new ESLint({
     overrideConfigFile: true,
     overrideConfig: config,
@@ -28,6 +42,5 @@ async function hookRuleIds(
   const results = await eslint.lintText(code, { filePath });
   return results
     .flatMap((result) => result.messages)
-    .map((message) => message.ruleId)
-    .filter((ruleId) => ruleId === null || ruleId.startsWith("react-hooks/"));
+    .map((message) => message.ruleId);
 }
