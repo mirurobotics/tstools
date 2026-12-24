@@ -7,6 +7,7 @@ import {
   isShorthandField,
   parameterProperty,
 } from "./binding.js";
+import { isOverride } from "./nodeshape.js";
 
 const MAX_CHARS = 30;
 const MAX_LOCAL_CHARS = 20;
@@ -152,8 +153,4 @@ function definitionLimit(
   return isModuleVariable || property !== undefined
     ? MAX_CHARS
     : MAX_LOCAL_CHARS;
-}
-
-function isOverride(node: { type: string }): boolean {
-  return "override" in node && node.override === true;
 }
