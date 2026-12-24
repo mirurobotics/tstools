@@ -21,9 +21,12 @@ export interface TypeWrapper<T> {
 
 export interface TypeNode {
   type: string;
+  elementTypes?: TypeNode[];
   operator?: string;
-  typeName?: { name?: string };
+  typeAnnotation?: TypeNode;
   typeArguments?: { params: TypeNode[] };
+  typeName?: { name?: string };
+  types?: TypeNode[];
 }
 
 const TYPE_WRAPPERS: ReadonlySet<string> = new Set(WRAPPER_TYPES);
