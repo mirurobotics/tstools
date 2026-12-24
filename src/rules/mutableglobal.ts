@@ -7,6 +7,7 @@ import {
   isInAmbientContext,
   isModuleScope,
 } from "./binding.js";
+import type { TypeNode } from "./nodeshape.js";
 import { isTypeWrapper } from "./nodeshape.js";
 
 const COLLECTIONS = new Set(["Array", "Map", "Set", "WeakMap", "WeakSet"]);
@@ -23,13 +24,6 @@ const ASSERTIONS = new Set(["TSAsExpression", "TSTypeAssertion"]);
 type Declaration = Extract<Rule.Node, { type: "VariableDeclaration" }>;
 type Field = Extract<Rule.Node, { type: "PropertyDefinition" }>;
 type Value = Extract<Rule.Node, { type: "VariableDeclarator" }>["init"];
-
-interface TypeNode {
-  type: string;
-  operator?: string;
-  typeName?: { name?: string };
-  typeArguments?: { params: TypeNode[] };
-}
 
 interface Wrapper {
   type: string;
