@@ -38,6 +38,10 @@ export function isTypeWrapper<T extends { type: string }>(
   return TYPE_WRAPPERS.has(node?.type ?? "");
 }
 
+export function isOverride(node: { type: string }): boolean {
+  return "override" in node && node.override === true;
+}
+
 export function identifierKeyName(node: Keyed): string | undefined {
   const key = propertyKey(node);
   if (node.computed || key.type !== "Identifier") {
