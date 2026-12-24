@@ -4,10 +4,10 @@ import type {
   ClassMember,
   Definition,
   FreeFunction,
-  FunctionNode,
   Method,
 } from "./callgraph.js";
 import { misplaced } from "./callgraph.js";
+import type { FunctionNode } from "./functionnode.js";
 import { isTypeWrapper, propertyKey } from "./nodeshape.js";
 
 type MemberNode = Extract<Rule.Node, { type: "MemberExpression" }>;
