@@ -45,6 +45,13 @@ ruleTester.run("retvals", retvals, {
     "new Loader((item) => [item.a, item.b] as const);",
     "function usePair(): [A, B] { return load(); }",
     "const usePair = () => [a, b] as const;",
+    "function use3DPair(): [A, B] { return load(); }",
+    "class Loader extends Base { override pair(): [A, B] { return load(); } }",
+    {
+      code: "<List entry={(item): [A, B] => load(item)} />;",
+      languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
+    },
+    "const pair = () => (([a, b] as const) ? a : b);",
     source(
       "function pairs() {",
       "  return items.map((item) => {",
@@ -66,6 +73,10 @@ ruleTester.run("retvals", retvals, {
     invalid("const loader = { pair(): [A, B] { return load(); } };", PAIR),
     invalid("function pair() { return [a, b] as const; }", PAIR),
     invalid("const pair = () => [a, b] as const;", PAIR),
+    invalid("const pair = () => (ok ? ([a, b] as const) : null);", PAIR),
+    invalid("const pair = () => (ok ? null : ([a, b] as const));", PAIR),
+    invalid("const pair = () => [a, b] as const satisfies Pair;", PAIR),
+    invalid("function pair() { return <const>[a, b]; }", PAIR),
     invalid(
       source(
         "function pair() {",

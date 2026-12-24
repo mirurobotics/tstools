@@ -1,25 +1,16 @@
 import type { Rule } from "eslint";
 
 import type { FunctionNode } from "./functionnode.js";
-import { FUNCTION_TYPES, functionLabel, functionName } from "./functionnode.js";
+import { functionLabel, functionName } from "./functionnode.js";
+import type { TypeNode } from "./nodeshape.js";
+import { isTypeWrapper } from "./nodeshape.js";
 
 const TRANSPARENT_TYPES = new Set(["Promise", "Readonly"]);
-const HOOK_NAME = /^use[A-Z]/;
-const RETURNED_TUPLE = [
-  ":matches(ReturnStatement, ArrowFunctionExpression)",
-  "TSAsExpression[typeAnnotation.typeName.name='const']",
+const HOOK_NAME = /^use[A-Z0-9]/;
+const TUPLE_LITERAL = [
+  ":matches(TSAsExpression, TSTypeAssertion)[typeAnnotation.typeName.name='const']",
   "ArrayExpression[elements.length>1]:not(:has(> SpreadElement))",
 ].join(" > ");
-
-interface TypeNode {
-  type: string;
-  elementTypes?: TypeNode[];
-  operator?: string;
-  typeAnnotation?: TypeNode;
-  typeArguments?: { params: TypeNode[] };
-  typeName?: { name?: string };
-  types?: TypeNode[];
-}
 
 interface Annotated {
   type: string;
@@ -37,16 +28,21 @@ export const retvals: Rule.RuleModule = {
     },
   },
   create(context) {
-    const inferred = new Set<Rule.Node | null>();
+    const tupleReturns: boolean[] = [];
     return {
-      [RETURNED_TUPLE]: (node: Rule.Node): void => {
-        inferred.add(enclosingFunction(node));
+      ":function": (): void => {
+        tupleReturns.push(false);
+      },
+      [TUPLE_LITERAL]: (node: Rule.Node): void => {
+        if (isReturned(node)) {
+          tupleReturns[tupleReturns.length - 1] = true;
+        }
       },
       ":function:exit": (node: FunctionNode): void => {
+        const isInferred = tupleReturns.pop() ?? false;
         const type = returnType(node);
-        const isReported =
-          type === undefined ? inferred.has(node) : isTuple(type);
-        if (isReported && !isArgument(node) && !isHook(node)) {
+        const isReported = type === undefined ? isInferred : isTuple(type);
+        if (isReported && !isSignatureFixed(node)) {
           context.report({
             node,
             messageId: "tuple",
@@ -58,10 +54,18 @@ export const retvals: Rule.RuleModule = {
   },
 };
 
-function enclosingFunction(node: Rule.Node | null): Rule.Node | null {
-  return node === null || FUNCTION_TYPES.has(node.type)
-    ? node
-    : enclosingFunction(node.parent);
+function isReturned(node: Rule.Node): boolean {
+  const { parent } = node;
+  switch (parent?.type) {
+    case "ReturnStatement":
+      return true;
+    case "ArrowFunctionExpression":
+      return parent.body === node;
+    case "ConditionalExpression":
+      return parent.test !== node && isReturned(parent);
+    default:
+      return isTypeWrapper(parent) && isReturned(parent);
+  }
 }
 
 function returnType(node: Annotated): TypeNode | undefined {
@@ -92,14 +96,22 @@ function isRest(element: TypeNode): boolean {
   return element.type === "TSRestType";
 }
 
-function isArgument(node: FunctionNode): boolean {
-  const { parent } = node;
-  if (parent.type !== "CallExpression" && parent.type !== "NewExpression") {
-    return false;
-  }
-  return parent.callee !== node;
+function isSignatureFixed(node: FunctionNode): boolean {
+  return isHook(node) || isOverride(node.parent) || isCallback(node);
 }
 
 function isHook(node: FunctionNode): boolean {
   return HOOK_NAME.test(functionName(node) ?? "");
+}
+
+function isOverride(member: object): boolean {
+  return "override" in member && member.override === true;
+}
+
+function isCallback(node: FunctionNode): boolean {
+  const { parent } = node;
+  if (parent.type === "CallExpression" || parent.type === "NewExpression") {
+    return parent.callee !== node;
+  }
+  return String(parent.type) === "JSXExpressionContainer";
 }
