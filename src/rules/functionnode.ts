@@ -18,11 +18,7 @@ export function functionLabel(node: FunctionNode): string {
   return name === undefined ? "function" : `function \`${name}\``;
 }
 
-<<<<<<< HEAD
 export function functionName(node: FunctionNode): string | undefined {
-=======
-function functionName(node: FunctionNode): string | undefined {
->>>>>>> origin/main
   if (node.type !== "ArrowFunctionExpression" && node.id) {
     return node.id.name;
   }
