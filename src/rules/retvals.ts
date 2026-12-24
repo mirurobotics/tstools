@@ -63,6 +63,8 @@ function isReturned(node: Rule.Node): boolean {
       return parent.body === node;
     case "ConditionalExpression":
       return parent.test !== node && isReturned(parent);
+    case "LogicalExpression":
+      return isReturned(parent);
     default:
       return isTypeWrapper(parent) && isReturned(parent);
   }

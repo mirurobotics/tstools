@@ -77,6 +77,7 @@ ruleTester.run("retvals", retvals, {
     invalid("const pair = () => [a, b] as const;", PAIR),
     invalid("const pair = () => (ok ? ([a, b] as const) : null);", PAIR),
     invalid("const pair = () => (ok ? null : ([a, b] as const));", PAIR),
+    invalid("const pair = () => cached ?? ([a, b] as const);", PAIR),
     invalid("const pair = () => [a, b] as const satisfies Pair;", PAIR),
     invalid("function pair() { return <const>[a, b]; }", PAIR),
     invalid(
