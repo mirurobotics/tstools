@@ -3,7 +3,7 @@ import type { Rule } from "eslint";
 import type { FunctionNode } from "./functionnode.js";
 import { functionLabel, functionName } from "./functionnode.js";
 import type { TypeNode } from "./nodeshape.js";
-import { isTypeWrapper } from "./nodeshape.js";
+import { isOverride, isTypeWrapper } from "./nodeshape.js";
 
 const TRANSPARENT_TYPES = new Set(["Promise", "Readonly"]);
 const HOOK_NAME = /^use[A-Z0-9]/;
@@ -102,10 +102,6 @@ function isSignatureFixed(node: FunctionNode): boolean {
 
 function isHook(node: FunctionNode): boolean {
   return HOOK_NAME.test(functionName(node) ?? "");
-}
-
-function isOverride(member: object): boolean {
-  return "override" in member && member.override === true;
 }
 
 function isCallback(node: FunctionNode): boolean {
