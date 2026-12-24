@@ -1,16 +1,12 @@
 import type { Rule, Scope, SourceCode } from "eslint";
 
 import { isModuleScope, isShorthandField } from "./binding.js";
+import { FUNCTION_TYPES } from "./functionnode.js";
 
 type Identifier = Scope.Definition["name"];
 
 const MIN_CHARS = 3;
 const ALLOWED_NAMES = new Set(["i", "a", "b", "ok", "id", "db", "tx", "rx"]);
-const FUNCTIONS_WITH_BODY = new Set([
-  "ArrowFunctionExpression",
-  "FunctionDeclaration",
-  "FunctionExpression",
-]);
 
 export const varname: Rule.RuleModule = {
   meta: {
@@ -73,7 +69,7 @@ function isChecked(def: Scope.Definition, scope: Scope.Scope): boolean {
     case "CatchClause":
       return true;
     case "Parameter":
-      return FUNCTIONS_WITH_BODY.has(def.node.type);
+      return FUNCTION_TYPES.has(def.node.type);
     case "Variable":
       return def.parent.kind !== "const" || !isModuleScope(scope);
     default:

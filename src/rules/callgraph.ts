@@ -1,8 +1,7 @@
 import type { Rule } from "eslint";
 
-type FunctionType =
-  "ArrowFunctionExpression" | "FunctionDeclaration" | "FunctionExpression";
-export type FunctionNode = Extract<Rule.Node, { type: FunctionType }>;
+import type { FunctionNode } from "./functionnode.js";
+
 type MemberType = "MethodDefinition" | "PropertyDefinition";
 export type ClassMember = Extract<Rule.Node, { type: MemberType }>;
 type ClassNode = Extract<Rule.Node, { type: "ClassDeclaration" }>;

@@ -19,6 +19,13 @@ export interface TypeWrapper<T> {
   expression: T;
 }
 
+export interface TypeNode {
+  type: string;
+  operator?: string;
+  typeName?: { name?: string };
+  typeArguments?: { params: TypeNode[] };
+}
+
 const TYPE_WRAPPERS: ReadonlySet<string> = new Set(WRAPPER_TYPES);
 
 export function isRuleNode(node: object | null): node is Rule.Node {
@@ -29,6 +36,10 @@ export function isTypeWrapper<T extends { type: string }>(
   node: T | null | undefined,
 ): node is Extract<T, { type: TypeWrapperType }> {
   return TYPE_WRAPPERS.has(node?.type ?? "");
+}
+
+export function isOverride(node: { type: string }): boolean {
+  return "override" in node && node.override === true;
 }
 
 export function identifierKeyName(node: Keyed): string | undefined {

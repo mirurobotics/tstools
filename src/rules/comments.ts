@@ -1,17 +1,13 @@
 import type { Rule, SourceCode } from "eslint";
 
 import { isDescribeCallback } from "./describe.js";
+import { FUNCTION_TYPES } from "./functionnode.js";
 import { isRuleNode } from "./nodeshape.js";
 
 export type Comment = ReturnType<SourceCode["getAllComments"]>[number];
 
 type Block = Extract<Rule.Node, { type: "BlockStatement" }>;
 
-const FUNCTION_TYPES = new Set([
-  "ArrowFunctionExpression",
-  "FunctionDeclaration",
-  "FunctionExpression",
-]);
 const TOOL_DIRECTIVE =
   /^[/*]*\s*(?:@ts-|prettier-ignore(?:\s|$)|(?:c8|istanbul|v8) ignore\b)/u;
 const LEADING_SLASHES = /^\/+/u;

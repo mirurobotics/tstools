@@ -1,6 +1,8 @@
 import type { Rule, SourceCode } from "eslint";
 
 import { isDescribeCallback } from "./describe.js";
+import type { FunctionNode } from "./functionnode.js";
+import { functionLabel } from "./functionnode.js";
 
 const MAX_LINES = 30;
 const TRAILING_PUNCTUATORS = new Set([")", "]", "}", ",", ";", "/", ">"]);
@@ -8,12 +10,7 @@ const TYPE_ASSERTIONS = new Set(["TSAsExpression", "TSSatisfiesExpression"]);
 const FLAT_LITERAL =
   ":matches(ArrayExpression, ObjectExpression):not(:has(:function))";
 
-type FunctionType =
-  "ArrowFunctionExpression" | "FunctionDeclaration" | "FunctionExpression";
-type FunctionNode = Extract<Rule.Node, { type: FunctionType }>;
 type Body = Extract<FunctionNode["body"], { type: "BlockStatement" }>;
-type KeyedType = "MethodDefinition" | "Property" | "PropertyDefinition";
-type KeyedNode = Extract<Rule.Node, { type: KeyedType }>;
 
 export const funclen: Rule.RuleModule = {
   meta: {
@@ -141,35 +138,4 @@ function countBodyLines(
   return [...lines].filter(
     (line) => line > start.line && line < end.line && !skipped.has(line),
   ).length;
-}
-
-function functionLabel(node: FunctionNode): string {
-  const name = functionName(node);
-  return name === undefined ? "function" : `function \`${name}\``;
-}
-
-function functionName(node: FunctionNode): string | undefined {
-  if (node.type !== "ArrowFunctionExpression" && node.id) {
-    return node.id.name;
-  }
-  const { parent } = node;
-  if (parent.type === "VariableDeclarator") {
-    return "name" in parent.id ? parent.id.name : undefined;
-  }
-  switch (parent.type) {
-    case "MethodDefinition":
-    case "Property":
-    case "PropertyDefinition":
-      return keyName(parent);
-    default:
-      return undefined;
-  }
-}
-
-function keyName(node: KeyedNode): string | undefined {
-  if (node.computed || !("name" in node.key)) {
-    return undefined;
-  }
-  const prefix = node.key.type === "PrivateIdentifier" ? "#" : "";
-  return `${prefix}${node.key.name}`;
 }
