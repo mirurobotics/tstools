@@ -1,16 +1,17 @@
 import type { Rule } from "eslint";
 
-type FunctionType =
-  "ArrowFunctionExpression" | "FunctionDeclaration" | "FunctionExpression";
+const FUNCTION_NODE_TYPES = [
+  "ArrowFunctionExpression",
+  "FunctionDeclaration",
+  "FunctionExpression",
+] as const;
+
+type FunctionType = (typeof FUNCTION_NODE_TYPES)[number];
 export type FunctionNode = Extract<Rule.Node, { type: FunctionType }>;
 type KeyedType = "MethodDefinition" | "Property" | "PropertyDefinition";
 type KeyedNode = Extract<Rule.Node, { type: KeyedType }>;
 
-export const FUNCTION_TYPES = new Set([
-  "ArrowFunctionExpression",
-  "FunctionDeclaration",
-  "FunctionExpression",
-]);
+export const FUNCTION_TYPES: ReadonlySet<string> = new Set(FUNCTION_NODE_TYPES);
 
 export function functionLabel(node: FunctionNode): string {
   const name = functionName(node);

@@ -19,6 +19,13 @@ export interface TypeWrapper<T> {
   expression: T;
 }
 
+export interface TypeNode {
+  type: string;
+  operator?: string;
+  typeName?: { name?: string };
+  typeArguments?: { params: TypeNode[] };
+}
+
 const TYPE_WRAPPERS: ReadonlySet<string> = new Set(WRAPPER_TYPES);
 
 export function isRuleNode(node: object | null): node is Rule.Node {
