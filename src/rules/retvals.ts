@@ -1,13 +1,8 @@
 import type { Rule } from "eslint";
 
-import type { FunctionNode } from "./callgraph.js";
-import { functionLabel, functionName } from "./funclen.js";
+import type { FunctionNode } from "./functionnode.js";
+import { FUNCTION_TYPES, functionLabel, functionName } from "./functionnode.js";
 
-const FUNCTION_TYPES = new Set([
-  "ArrowFunctionExpression",
-  "FunctionDeclaration",
-  "FunctionExpression",
-]);
 const TRANSPARENT_TYPES = new Set(["Promise", "Readonly"]);
 const HOOK_NAME = /^use[A-Z]/;
 const RETURNED_TUPLE = [
