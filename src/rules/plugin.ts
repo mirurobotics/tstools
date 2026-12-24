@@ -15,6 +15,7 @@ import { genericname } from "./genericname.js";
 import { mutableglobal } from "./mutableglobal.js";
 import { namelen } from "./namelen.js";
 import { privdoc } from "./privdoc.js";
+import { retvals } from "./retvals.js";
 import { straycomment } from "./straycomment.js";
 import { testskip } from "./testskip.js";
 import { todoissue } from "./todoissue.js";
@@ -35,6 +36,7 @@ const rules = {
   mutableglobal,
   namelen,
   privdoc,
+  retvals,
   straycomment,
   testskip,
   todoissue,

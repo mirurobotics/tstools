@@ -143,12 +143,12 @@ function countBodyLines(
   ).length;
 }
 
-function functionLabel(node: FunctionNode): string {
+export function functionLabel(node: FunctionNode): string {
   const name = functionName(node);
   return name === undefined ? "function" : `function \`${name}\``;
 }
 
-function functionName(node: FunctionNode): string | undefined {
+export function functionName(node: FunctionNode): string | undefined {
   if (node.type !== "ArrowFunctionExpression" && node.id) {
     return node.id.name;
   }
