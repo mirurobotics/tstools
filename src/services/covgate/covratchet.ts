@@ -29,7 +29,7 @@ export function runCovratchet(): void {
 
 function isRaisable(folder: MeasuredFolder): boolean {
   const { requirement, unreported } = folder;
-  if (requirement.kind !== "default" && requirement.kind !== "raised") {
+  if (requirement.kind === "exempt" || requirement.kind === "invalid") {
     return false;
   }
   return unreported.length === 0 && percentOf(folder) > requirement.percent;
