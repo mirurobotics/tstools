@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { CovgateError } from "./errors.js";
 import { parseReport } from "./report.js";
 
 describe("parseReport", () => {
@@ -41,5 +42,10 @@ describe("parseReport", () => {
 
   it("should return no files for an empty report", () => {
     expect(parseReport("")).toEqual([]);
+  });
+
+  it.each(["LF:2", "LH:1", "LF:2\nLH:some"])("should reject %j", (counts) => {
+    const text = `SF:src/main.ts\n${counts}\nend_of_record\n`;
+    expect(() => parseReport(text)).toThrow(CovgateError);
   });
 });
