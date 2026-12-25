@@ -7,7 +7,7 @@ const KEYS = new Set(["min_coverage", "coverage_exempt", "coverage_below_min"]);
 export interface CovgateConfig {
   readonly minCoverage: number;
   readonly exempt: ReadonlyMap<string, string>;
-  readonly belowMin: ReadonlyMap<string, number>;
+  readonly belowMin: ReadonlySet<string>;
 }
 
 export function parseConfig(text: string): CovgateConfig {
@@ -20,16 +20,11 @@ export function parseConfig(text: string): CovgateConfig {
   if (!isPercent(minCoverage, LOWEST_MIN_COVERAGE)) {
     throw configError(`min_coverage must be ${LOWEST_MIN_COVERAGE} to 100`);
   }
-  const exempt = parseMap(fields, "coverage_exempt", isReason, "a reason");
-  const belowMin = parseMap(
-    fields,
-    "coverage_below_min",
-    (value): value is number => isPercent(value) && value < minCoverage,
-    "a number from 0 to just under min_coverage",
-  );
+  const exempt = parseExempt(fields.get("coverage_exempt"));
+  const belowMin = parseBelowMin(fields.get("coverage_below_min"));
   const repeated = [...exempt.keys()].find((name) => belowMin.has(name));
   if (repeated !== undefined) {
-    throw configError(`${repeated} is in both coverage maps; keep one`);
+    throw configError(`${repeated} is in two coverage keys; keep one`);
   }
   return { minCoverage, exempt, belowMin };
 }
@@ -42,20 +37,22 @@ function parseJson(text: string): unknown {
   }
 }
 
-function parseMap<Value>(
-  fields: Map<string, unknown>,
-  key: string,
-  isValue: (value: unknown) => value is Value,
-  expected: string,
-): Map<string, Value> {
-  const entries = new Map<string, Value>();
-  for (const [name, value] of parseObject(key, fields.get(key))) {
-    if (!isValue(value)) {
-      throw configError(`${key}: ${name} needs ${expected}`);
+function parseExempt(value: unknown): Map<string, string> {
+  const exempt = new Map<string, string>();
+  for (const [name, reason] of parseObject("coverage_exempt", value)) {
+    if (!isNonBlank(reason)) {
+      throw configError(`coverage_exempt: ${name} needs a reason`);
     }
-    entries.set(name, value);
+    exempt.set(name, reason);
   }
-  return entries;
+  return exempt;
+}
+
+function parseBelowMin(value: unknown = []): Set<string> {
+  if (!Array.isArray(value) || !value.every(isNonBlank)) {
+    throw configError("coverage_below_min must be a list of folder names");
+  }
+  return new Set(value);
 }
 
 function parseObject(name: string, value: unknown = {}): Map<string, unknown> {
@@ -69,7 +66,7 @@ function configError(message: string): CovgateError {
   return new CovgateError(`${CONFIG_FILE}: ${message}`);
 }
 
-function isReason(value: unknown): value is string {
+function isNonBlank(value: unknown): value is string {
   return typeof value === "string" && value.trim() !== "";
 }
 
