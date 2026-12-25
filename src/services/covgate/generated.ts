@@ -1,7 +1,8 @@
-const LEADING_COMMENTS = /^(?:\s|\/\/.*|\/\*[^]*?\*\/)*/;
-const GENERATED_LINE = /^\/\/ Code generated .* DO NOT EDIT\.\r?$/m;
+const LEADING_COMMENTS = /\s*(?:#!.*|\/\/.*|\/\*[^]*?\*\/)/gy;
+const GENERATED_HEADER =
+  /^(?:\uFEFF|\s*\n)?\/\/ Code generated .* DO NOT EDIT\.$/;
 
 export function isGenerated(text: string): boolean {
-  const [comments = ""] = LEADING_COMMENTS.exec(text) ?? [];
-  return GENERATED_LINE.test(comments);
+  const comments = [...text.matchAll(LEADING_COMMENTS)];
+  return comments.some(([comment]) => GENERATED_HEADER.test(comment));
 }
