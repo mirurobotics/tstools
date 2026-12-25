@@ -6,7 +6,7 @@ import type { FileCoverage } from "./report.js";
 const NON_SOURCE_FILES = [
   ...TEST_FILES,
   "**/*.d.{cts,mts,ts}",
-  "**/vitest.config.{js,mjs,mts,ts}",
+  "**/vitest.config.{cjs,cts,js,mjs,mts,ts}",
 ];
 
 export interface Folder {
