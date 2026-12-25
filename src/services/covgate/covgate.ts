@@ -1,24 +1,48 @@
-import { basename, dirname } from "node:path/posix";
-
-import { judgeAgainstBase } from "./baseline.js";
+import { readBaseFloors } from "./baseline.js";
 import type { CovgateConfig } from "./config.js";
 import { CovgateError } from "./errors.js";
 import type { Folder } from "./folders.js";
-import { COVGATE_FILE, measureFolders } from "./measure.js";
+import { type MeasuredFolder, measureFolders } from "./measure.js";
 import { writeLine } from "./output.js";
-import { fail, type FolderVerdict, judgeFolder } from "./verdict.js";
+import {
+  fail,
+  type FolderVerdict,
+  judgeFolder,
+  type Verdict,
+} from "./verdict.js";
 
 export function runCovgate(baseRef?: string): void {
   const { config, covgateFolders, folders } = measureFolders();
+  const baseFloors = baseRef
+    ? readBaseFloors(config.belowMin, baseRef)
+    : new Map<string, number>();
   writeLine(`Checking folder coverage (minimum: ${config.minCoverage}%)...`);
   reportVerdicts([
-    ...folders.map((folder) => ({
-      name: folder.name,
-      ...judgeFolder(folder, folder.requirement, config.minCoverage),
-    })),
+    ...folders.map((folder) => {
+      const floor = baseFloors.get(folder.name) ?? 0;
+      return judge(folder, config.minCoverage, floor);
+    }),
     ...judgeStaleFolders(config, folders, covgateFolders),
-    ...(baseRef ? judgeAgainstBase(config, baseRef) : []),
   ]);
+}
+
+function judge(
+  folder: MeasuredFolder,
+  minCoverage: number,
+  floor: number,
+): FolderVerdict {
+  const { name, requirement } = folder;
+  const verdict =
+    requirement.kind === "belowMin" && requirement.percent < floor
+      ? failLowered(requirement.percent, floor)
+      : judgeFolder(folder, requirement, minCoverage);
+  return { name, ...verdict };
+}
+
+function failLowered(percent: number, floor: number): Verdict {
+  return fail(
+    `.covgate says ${percent}%, but the base commit required ${floor}%; add tests instead`,
+  );
 }
 
 function judgeStaleFolders(

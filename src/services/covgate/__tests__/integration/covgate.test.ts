@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { runCovgate } from "../../covgate.js";
 import { CovgateError } from "../../errors.js";
-import { CONFIG, trackFiles, writeFiles } from "./repository.js";
+import { commitTracked, CONFIG, trackFiles, writeFiles } from "./repository.js";
 
 const START_DIR = process.cwd();
 
@@ -76,6 +76,19 @@ describe("runCovgate", () => {
     rmSync(path);
     expect(runCovgate).toThrow(CovgateError);
     expect(process.stdout.write).not.toHaveBeenCalled();
+  });
+
+  it("should fail for a .covgate lowered since the base commit", () => {
+    const config = { min_coverage: 80, coverage_below_min: ["a"] };
+    const files = { "tstools.json": JSON.stringify(config) };
+    trackFiles({ "a/a.ts": 50 }, { ...files, "a/.covgate": "50\n" });
+    commitTracked();
+    runCovgate("HEAD");
+    writeFiles({ "a/.covgate": "49.9\n" });
+    expect(() => {
+      runCovgate("HEAD");
+    }).toThrow(CovgateError);
+    expect(printedFolders()).toEqual(["✅ a", "❌ a"]);
   });
 
   it("should fail for a base commit that doesn't exist", () => {
