@@ -1,6 +1,6 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -47,6 +47,16 @@ describe("runCovgate", () => {
     expect(runCovgate).toThrow(CovgateError);
     expect(printedFolders()).toEqual(["✅ a/b", "❌ a"]);
   });
+
+  it.each(["b/main.go", "b/main.py", "b/main.rs", ".b/main.py"])(
+    "should leave the .covgate beside %s to its own tool",
+    (file) => {
+      const covgate = join(dirname(file), ".covgate");
+      trackFiles({ "a/a.ts": 80 }, { [file]: "", [covgate]: "95\n" });
+      runCovgate();
+      expect(printedFolders()).toEqual(["✅ a"]);
+    },
+  );
 
   it("should apply a folder's .covgate", () => {
     trackFiles({ "a/a.ts": 90, "b/b.ts": 90 }, { "a/.covgate": "95\n" });
