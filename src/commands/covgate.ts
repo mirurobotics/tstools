@@ -7,7 +7,7 @@ export function runCovgateCommand(argv: string[]): number {
     return 2;
   }
   try {
-    runCovgate(process.env.COVERAGE_BASE);
+    runCovgate();
     return 0;
   } catch (err) {
     if (!(err instanceof CovgateError)) {

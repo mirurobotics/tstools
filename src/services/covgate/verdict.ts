@@ -15,14 +15,7 @@ export interface FolderVerdict extends Verdict {
 
 type Minimum = Extract<Requirement, { percent: number }>;
 
-export function judgeFolder(
-  folder: Folder,
-  requirement: Requirement,
-  minCoverage: number,
-): Verdict {
-  if (requirement.kind === "exempt") {
-    return pass(`exempt (${requirement.reason})`);
-  }
+export function judgeFolder(folder: Folder, requirement: Requirement): Verdict {
   if (requirement.kind === "invalid") {
     return fail(requirement.problem);
   }
@@ -34,19 +27,10 @@ export function judgeFolder(
     return pass("no lines to cover");
   }
   const actual = Math.floor((folder.covered * 10000) / folder.total) / 100;
-  return judgeScore(actual, requirement, minCoverage);
+  return judgeScore(actual, requirement);
 }
 
-function judgeScore(
-  actual: number,
-  { kind, percent }: Minimum,
-  minCoverage: number,
-): Verdict {
-  if (kind === "belowMin" && actual >= minCoverage) {
-    return fail(
-      `${actual}% (meets the ${minCoverage}% minimum; remove it from coverage_below_min)`,
-    );
-  }
+function judgeScore(actual: number, { kind, percent }: Minimum): Verdict {
   if (actual < percent) {
     return fail(`${actual}% (requires ${percent}%; add tests)`);
   }
