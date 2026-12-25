@@ -24,8 +24,8 @@ export function parseConfig(text: string): CovgateConfig {
   const belowMin = parseMap(
     fields,
     "coverage_below_min",
-    isPercent,
-    "a number from 0 to 100",
+    (value): value is number => isPercent(value) && value < minCoverage,
+    "a number from 0 to just under min_coverage",
   );
   const repeated = [...exempt.keys()].find((name) => belowMin.has(name));
   if (repeated !== undefined) {
