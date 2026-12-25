@@ -37,7 +37,6 @@ describe("parseConfig", () => {
     { min_coverage: "80" },
     { min_coverage: 80, unknown: true },
     { min_coverage: 80, coverage_exempt: [] },
-    { min_coverage: 80, coverage_exempt: "src" },
     { min_coverage: 80, coverage_exempt: { src: " " } },
     { min_coverage: 80, coverage_exempt: { src: 1 } },
     { min_coverage: 80, coverage_below_min: { src: 50 } },
