@@ -1,6 +1,6 @@
 import { basename, dirname, join } from "node:path/posix";
 
-import { judgeAgainstBase } from "./baseline.js";
+import { readBaseFloors } from "./baseline.js";
 import { CONFIG_FILE, type CovgateConfig, parseConfig } from "./config.js";
 import { CovgateError } from "./errors.js";
 import { readIfPresent, readRequired } from "./files.js";
@@ -8,7 +8,18 @@ import { collectFolders, type Folder } from "./folders.js";
 import { listTrackedFiles } from "./git.js";
 import { parseReport, REPORT_FILE } from "./report.js";
 import { requirementOf } from "./requirement.js";
-import { fail, type FolderVerdict, judgeFolder } from "./verdict.js";
+import {
+  fail,
+  type FolderVerdict,
+  judgeFolder,
+  type Verdict,
+} from "./verdict.js";
+
+interface Minimums {
+  readonly config: CovgateConfig;
+  readonly covgateFolders: ReadonlySet<string>;
+  readonly baseFloors: ReadonlyMap<string, number>;
+}
 
 export function runCovgate(baseRef?: string): void {
   const config = parseConfig(
@@ -20,11 +31,15 @@ export function runCovgate(baseRef?: string): void {
   const trackedFiles = listTrackedFiles();
   const folders = collectFolders(trackedFiles, report);
   const covgateFolders = findCovgateFolders(trackedFiles);
+  const baseFloors = baseRef
+    ? readBaseFloors(config.belowMin, baseRef)
+    : new Map<string, number>();
   write(`Checking folder coverage (minimum: ${config.minCoverage}%)...`);
   reportVerdicts([
-    ...folders.map((folder) => judge(folder, config, covgateFolders)),
+    ...folders.map((folder) =>
+      judge(folder, { config, covgateFolders, baseFloors }),
+    ),
     ...judgeStaleFolders(config, folders, covgateFolders),
-    ...(baseRef ? judgeAgainstBase(config, baseRef) : []),
   ]);
 }
 
@@ -35,21 +50,31 @@ function findCovgateFolders(trackedFiles: string[]): Set<string> {
 
 function judge(
   folder: Folder,
-  config: CovgateConfig,
-  covgateFolders: Set<string>,
+  { config, covgateFolders, baseFloors }: Minimums,
 ): FolderVerdict {
   const { name } = folder;
   const covgateText = covgateFolders.has(name)
     ? readIfPresent(join(name, ".covgate"))
     : undefined;
   const requirement = requirementOf(name, config, covgateText);
-  return { name, ...judgeFolder(folder, requirement, config.minCoverage) };
+  const floor = baseFloors.get(name) ?? 0;
+  const verdict =
+    requirement.kind === "belowMin" && requirement.percent < floor
+      ? failLowered(requirement.percent, floor)
+      : judgeFolder(folder, requirement, config.minCoverage);
+  return { name, ...verdict };
+}
+
+function failLowered(percent: number, floor: number): Verdict {
+  return fail(
+    `.covgate says ${percent}%, but the base commit required ${floor}%; add tests instead`,
+  );
 }
 
 function judgeStaleFolders(
   config: CovgateConfig,
   folders: Folder[],
-  covgateFolders: Set<string>,
+  covgateFolders: ReadonlySet<string>,
 ): FolderVerdict[] {
   const names = new Set(folders.map(({ name }) => name));
   const keys = new Set([

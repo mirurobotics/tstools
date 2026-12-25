@@ -5,8 +5,7 @@ import { dirname, join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { judgeAgainstBase } from "../../baseline.js";
-import { parseConfig } from "../../config.js";
+import { readBaseFloors } from "../../baseline.js";
 import { CovgateError } from "../../errors.js";
 
 const START_DIR = process.cwd();
@@ -20,25 +19,12 @@ function commitBase(files: Record<string, string>): void {
   execFileSync("git", [...AUTHOR, ...commit]);
 }
 
-function loweredFolders(
-  scores: Record<string, number>,
-  minimum = 80,
-): string[] {
-  writeFiles(covgateFiles(scores));
-  const config = parseConfig(configText(Object.keys(scores), minimum));
-  return judgeAgainstBase(config, "HEAD").map(({ name }) => name);
+function baseFloors(...names: string[]): Record<string, number> {
+  return Object.fromEntries(readBaseFloors(new Set(names), "HEAD"));
 }
 
-function covgateFiles(scores: Record<string, number>): Record<string, string> {
-  const files: Record<string, string> = {};
-  for (const [name, score] of Object.entries(scores)) {
-    files[`${name}/.covgate`] = `${score}\n`;
-  }
-  return files;
-}
-
-function configText(listed: string[], minimum = 80): string {
-  return JSON.stringify({ min_coverage: minimum, coverage_below_min: listed });
+function configText(listed: string[]): string {
+  return JSON.stringify({ min_coverage: 80, coverage_below_min: listed });
 }
 
 function writeFiles(files: Record<string, string>): void {
@@ -48,7 +34,7 @@ function writeFiles(files: Record<string, string>): void {
   }
 }
 
-describe("judgeAgainstBase", () => {
+describe("readBaseFloors", () => {
   let repo: string;
 
   beforeEach(() => {
@@ -61,43 +47,30 @@ describe("judgeAgainstBase", () => {
     rmSync(repo, { recursive: true, force: true });
   });
 
-  it.each([
-    ["an unchanged score", { src: 50 }, []],
-    ["a raised score", { src: 60 }, []],
-    ["a lowered score", { src: 49.9 }, ["src"]],
-    ["a new folder", { src: 50, added: 79 }, ["added"]],
-  ])("should judge %s", (_, listed, expected) => {
+  it("should use the lower of the .covgate and the minimum", () => {
     commitBase({
-      "tstools.json": configText(["src"]),
-      ...covgateFiles({ src: 50 }),
+      "tstools.json": configText(["below"]),
+      "below/.covgate": "50\n",
+      "above/.covgate": "95\n",
     });
-    expect(loweredFolders(listed)).toEqual(expected);
-  });
-
-  it("should allow folders that only miss a raised minimum", () => {
-    commitBase({
-      "tstools.json": configText([]),
-      ...covgateFiles({ above: 95 }),
-    });
-    const scores = { above: 80, met: 80, missed: 79.9 };
-    expect(loweredFolders(scores, 90)).toEqual(["missed"]);
+    const floors = { below: 50, above: 80, added: 80 };
+    expect(baseFloors("below", "above", "added")).toEqual(floors);
   });
 
   it("should allow any score for a folder the base exempted", () => {
     const exempt = { src: "generated code" };
-    const config = { min_coverage: 80, coverage_exempt: exempt };
+    const config = { min_coverage: 90, coverage_exempt: exempt };
     commitBase({ "tstools.json": JSON.stringify(config) });
-    expect(loweredFolders({ src: 1 })).toEqual([]);
+    expect(baseFloors("src", "added")).toEqual({ src: 0, added: 90 });
   });
 
-  it("should allow any score when the base has no config", () => {
+  it("should have no floors when the base has no config", () => {
     commitBase({});
-    expect(loweredFolders({ src: 1 })).toEqual([]);
+    expect(baseFloors("src")).toEqual({});
   });
 
   it("should fail for an unknown ref", () => {
     commitBase({});
-    const config = parseConfig(configText([]));
-    expect(() => judgeAgainstBase(config, "missing")).toThrow(CovgateError);
+    expect(() => readBaseFloors(new Set(), "missing")).toThrow(CovgateError);
   });
 });
