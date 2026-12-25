@@ -15,25 +15,46 @@ export function requirementOf(
 ): Requirement {
   const reason = config.exempt.get(folder);
   if (reason !== undefined) {
-    return { kind: "exempt", reason };
+    return covgateText === undefined
+      ? { kind: "exempt", reason }
+      : invalid("exempt; remove its .covgate");
   }
-  const recorded = config.belowMin.get(folder);
-  if (covgateText !== undefined && recorded !== undefined) {
-    return invalid("has a .covgate and a coverage_below_min entry; remove one");
-  }
-  if (recorded !== undefined) {
-    return { kind: "belowMin", percent: recorded };
+  if (config.belowMin.has(folder)) {
+    return belowMinRequirement(covgateText, config.minCoverage);
   }
   return covgateText === undefined
     ? { kind: "default", percent: config.minCoverage }
     : raisedRequirement(covgateText, config.minCoverage);
 }
 
+function belowMinRequirement(
+  text: string | undefined,
+  minCoverage: number,
+): Requirement {
+  if (text === undefined) {
+    return invalid("in coverage_below_min; add a .covgate with its coverage");
+  }
+  const percent = parsePercent(text);
+  if (!isPercent(percent)) {
+    return invalid("set .covgate to a number from 0 to 100");
+  }
+  return percent < minCoverage
+    ? { kind: "belowMin", percent }
+    : invalid(
+        `.covgate meets the ${minCoverage}% minimum; remove the folder from coverage_below_min`,
+      );
+}
+
 function raisedRequirement(text: string, minCoverage: number): Requirement {
-  const percent = Number(text.split("\n", 1)[0]);
+  const percent = parsePercent(text);
   return isPercent(percent, minCoverage)
     ? { kind: "raised", percent }
     : invalid(`set .covgate to a number from ${minCoverage} to 100`);
+}
+
+function parsePercent(text: string): number {
+  const [line = ""] = text.split("\n", 1);
+  return line.trim() === "" ? NaN : Number(line);
 }
 
 function invalid(problem: string): Requirement {

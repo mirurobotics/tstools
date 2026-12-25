@@ -6,7 +6,7 @@ import { requirementOf } from "./requirement.js";
 const CONFIG: CovgateConfig = {
   minCoverage: 85,
   exempt: new Map([["src/generated", "generated code"]]),
-  belowMin: new Map([["src/commands", 40]]),
+  belowMin: new Set(["src/commands"]),
 };
 
 describe("requirementOf", () => {
@@ -28,28 +28,38 @@ describe("requirementOf", () => {
     });
   });
 
-  it("should use the recorded percent of a folder below the minimum", () => {
-    expect(requirementOf("src/commands", CONFIG, undefined)).toEqual({
+  it.each([
+    ["0\n", 0],
+    ["84.9\n", 84.9],
+  ])("should hold a listed folder to .covgate %j", (text, percent) => {
+    expect(requirementOf("src/commands", CONFIG, text)).toEqual({
       kind: "belowMin",
-      percent: 40,
+      percent,
     });
   });
 
-  it.each([undefined, "90\n"])("should exempt with .covgate %j", (text) => {
-    expect(requirementOf("src/generated", CONFIG, text)).toEqual({
+  it("should exempt a folder with a reason", () => {
+    expect(requirementOf("src/generated", CONFIG, undefined)).toEqual({
       kind: "exempt",
       reason: "generated code",
     });
   });
 
   it.each([
-    ["src/rules", "84.9\n"],
-    ["src/rules", "100.1\n"],
-    ["src/rules", ""],
-    ["src/rules", "high\n"],
-    ["src/commands", "90\n"],
-  ])("should be invalid for %s with .covgate %j", (folder, text) => {
-    const requirement = requirementOf(folder, CONFIG, text);
-    expect(requirement.kind).toBe("invalid");
+    ["src/rules", "84.9\n", "from 85 to 100"],
+    ["src/rules", "100.1\n", "from 85 to 100"],
+    ["src/rules", "", "from 85 to 100"],
+    ["src/rules", "high\n", "from 85 to 100"],
+    ["src/generated", "90\n", "remove its .covgate"],
+    ["src/commands", undefined, "add a .covgate"],
+    ["src/commands", "", "from 0 to 100"],
+    ["src/commands", "\n", "from 0 to 100"],
+    ["src/commands", "-1\n", "from 0 to 100"],
+    ["src/commands", "85\n", "remove the folder"],
+  ])("should be invalid for %s with .covgate %j", (folder, text, problem) => {
+    expect(requirementOf(folder, CONFIG, text)).toEqual({
+      kind: "invalid",
+      problem: expect.stringContaining(problem),
+    });
   });
 });
