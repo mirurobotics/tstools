@@ -1,6 +1,7 @@
 import { join } from "node:path/posix";
 
-import { CONFIG_FILE, parseConfig } from "./config.js";
+import { CONFIG_FILE, type CovgateConfig, parseConfig } from "./config.js";
+import { CovgateError } from "./errors.js";
 import { readFileAt } from "./git.js";
 import { COVGATE_FILE } from "./measure.js";
 import { parsePercent } from "./requirement.js";
@@ -13,13 +14,23 @@ export function readBaseFloors(
   if (baseText === undefined) {
     return new Map();
   }
-  const base = parseConfig(baseText);
+  const base = parseBaseConfig(baseText, baseRef);
   const floors = [...names].map((name): [string, number] => {
     const covgateText = readFileAt(baseRef, join(name, COVGATE_FILE));
     const floor = floorOf(covgateText, base.minCoverage);
     return [name, base.exempt.has(name) ? 0 : floor];
   });
   return new Map(floors);
+}
+
+function parseBaseConfig(text: string, baseRef: string): CovgateConfig {
+  try {
+    return parseConfig(text);
+  } catch (err) {
+    throw new CovgateError(`base commit ${baseRef}: ${String(err)}`, {
+      cause: err,
+    });
+  }
 }
 
 function floorOf(covgateText: string | undefined, minCoverage: number): number {

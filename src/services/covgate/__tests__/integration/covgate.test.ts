@@ -91,6 +91,12 @@ describe("runCovgate", () => {
     expect(printedFolders()).toEqual(["✅ a", "❌ a"]);
   });
 
+  it("should skip the comparison for an empty base", () => {
+    trackFiles({ "a/a.ts": 80 });
+    runCovgate("");
+    expect(printedFolders()).toEqual(["✅ a"]);
+  });
+
   it("should fail for a base commit that doesn't exist", () => {
     trackFiles({ "a/a.ts": 80 });
     expect(() => runCovgate("missing")).toThrow(CovgateError);

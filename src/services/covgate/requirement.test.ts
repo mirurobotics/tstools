@@ -51,7 +51,7 @@ describe("requirementOf", () => {
     ["src/rules", "", "from 85 to 100"],
     ["src/rules", "high\n", "from 85 to 100"],
     ["src/generated", "90\n", "remove its .covgate"],
-    ["src/commands", undefined, "add a .covgate"],
+    ["src/commands", undefined, "git add a .covgate"],
     ["src/commands", "", "from 0 to 100"],
     ["src/commands", "\n", "from 0 to 100"],
     ["src/commands", "-1\n", "from 0 to 100"],

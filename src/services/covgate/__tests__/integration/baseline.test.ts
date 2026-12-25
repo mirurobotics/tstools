@@ -69,6 +69,21 @@ describe("readBaseFloors", () => {
     expect(baseFloors("src")).toEqual({});
   });
 
+  it("should read a package in a subfolder of the repository", () => {
+    commitBase({
+      "tstools.json": configText([]),
+      "web/tstools.json": configText(["src"]),
+      "web/src/.covgate": "50\n",
+    });
+    process.chdir("web");
+    expect(baseFloors("src")).toEqual({ src: 50 });
+  });
+
+  it("should name the base commit when its config is invalid", () => {
+    commitBase({ "tstools.json": "{}" });
+    expect(() => baseFloors("src")).toThrow("base commit HEAD");
+  });
+
   it("should fail for an unknown ref", () => {
     commitBase({});
     expect(() => readBaseFloors(new Set(), "missing")).toThrow(CovgateError);

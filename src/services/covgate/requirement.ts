@@ -32,7 +32,9 @@ function belowMinRequirement(
   minCoverage: number,
 ): Requirement {
   if (text === undefined) {
-    return invalid("in coverage_below_min; add a .covgate with its coverage");
+    return invalid(
+      "in coverage_below_min; git add a .covgate with its coverage",
+    );
   }
   const percent = parsePercent(text);
   if (!isPercent(percent)) {
