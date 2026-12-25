@@ -16,7 +16,7 @@
   "scripts": {
     "prepare": "node node_modules/@typescript/native/bin/tsc -p tsconfig.build.json",
     "lint": "node dist/main.js lint",
-    "test": "vitest run --coverage"
+    "test": "vitest run --coverage && node dist/main.js covgate"
   },
   "dependencies": {
     "@eslint/js": "^10.0.1",
