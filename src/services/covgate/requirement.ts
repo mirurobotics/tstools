@@ -52,7 +52,7 @@ function raisedRequirement(text: string, minCoverage: number): Requirement {
     : invalid(`set .covgate to a number from ${minCoverage} to 100`);
 }
 
-function parsePercent(text: string): number {
+export function parsePercent(text: string): number {
   const [line = ""] = text.split("\n", 1);
   return line.trim() === "" ? NaN : Number(line);
 }
