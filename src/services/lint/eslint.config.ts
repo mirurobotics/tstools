@@ -65,11 +65,7 @@ export default defineConfig(
     },
   },
   {
-    files: [
-      "**/bin/**",
-      "**/scripts/**",
-      ["**/{main,cli}.*", CODE_FILES],
-    ],
+    files: ["**/bin/**", "**/scripts/**", ["**/{main,cli}.*", CODE_FILES]],
     rules: { "no-console": "off" },
   },
 );
