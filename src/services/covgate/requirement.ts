@@ -1,5 +1,7 @@
 import { isPercent } from "./config.js";
 
+export const COVGATE_FILE = ".covgate";
+
 export type Requirement =
   | { readonly kind: "invalid"; readonly problem: string }
   | { readonly kind: "default" | "raised"; readonly percent: number };

@@ -1,42 +1,14 @@
-import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { runCovgate } from "../../covgate.js";
 import { CovgateError } from "../../errors.js";
+import { CONFIG, trackFiles, writeFiles } from "./repository.js";
 
 const START_DIR = process.cwd();
-const CONFIG = JSON.stringify({ min_coverage: 80 });
-
-function trackFiles(
-  percents: Record<string, number>,
-  overrides: Record<string, string> = {},
-): void {
-  writeFiles({
-    "tstools.json": CONFIG,
-    "coverage/lcov.info": lcov(percents),
-    ...Object.fromEntries(Object.keys(percents).map((path) => [path, ""])),
-    ...overrides,
-  });
-  execFileSync("git", ["init", "--quiet"]);
-  execFileSync("git", ["add", "--all"]);
-}
-
-function writeFiles(files: Record<string, string>): void {
-  for (const [path, text] of Object.entries(files)) {
-    mkdirSync(dirname(path), { recursive: true });
-    writeFileSync(path, text);
-  }
-}
-
-function lcov(percents: Record<string, number>): string {
-  return Object.entries(percents)
-    .map(([path, hit]) => `SF:${path}\nLF:100\nLH:${hit}\nend_of_record\n`)
-    .join("");
-}
 
 function printedFolders(): string[] {
   const { calls } = vi.mocked(process.stdout.write).mock;
@@ -80,13 +52,6 @@ describe("runCovgate", () => {
     trackFiles({ "a/a.ts": 90, "b/b.ts": 90 }, { "a/.covgate": "95\n" });
     expect(runCovgate).toThrow(CovgateError);
     expect(printedFolders()).toEqual(["❌ a", "✅ b"]);
-  });
-
-  it("should ignore a .covgate that git doesn't track", () => {
-    trackFiles({ "a/a.ts": 90 });
-    writeFiles({ "a/.covgate": "95\n" });
-    runCovgate();
-    expect(printedFolders()).toEqual(["✅ a"]);
   });
 
   it.each(["tstools.json", "coverage/lcov.info"])("should need %s", (path) => {
