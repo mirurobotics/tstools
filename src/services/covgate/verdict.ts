@@ -9,6 +9,10 @@ export interface Verdict {
   readonly detail: string;
 }
 
+export interface FolderVerdict extends Verdict {
+  readonly name: string;
+}
+
 type Minimum = Extract<Requirement, { percent: number }>;
 
 export function judgeFolder(
@@ -67,6 +71,6 @@ function pass(detail: string): Verdict {
   return { passed: true, detail };
 }
 
-function fail(detail: string): Verdict {
+export function fail(detail: string): Verdict {
   return { passed: false, detail };
 }

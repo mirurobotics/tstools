@@ -9,12 +9,14 @@ describe("collectFolders", () => {
       { path: "src/a.ts", covered: 3, total: 4 },
       { path: "src/b.ts", covered: 5, total: 10 },
       { path: "src/lib/c.ts", covered: 7, total: 8 },
+      { path: "src/.server/d.ts", covered: 2, total: 2 },
       { path: "src/types/only.ts", covered: 0, total: 0 },
     ];
     const tracked = report.map(({ path }) => path).reverse();
     expect(collectFolders(tracked, report)).toEqual([
       { name: ".", unreported: [], covered: 1, total: 2 },
       { name: "src", unreported: [], covered: 8, total: 14 },
+      { name: "src/.server", unreported: [], covered: 2, total: 2 },
       { name: "src/lib", unreported: [], covered: 7, total: 8 },
       { name: "src/types", unreported: [], covered: 0, total: 0 },
     ]);
@@ -24,6 +26,7 @@ describe("collectFolders", () => {
     "src/main.test.ts",
     "tests/helpers.ts",
     "src/__tests__/helpers.ts",
+    "src/.server/a.test.ts",
     "src/types.d.ts",
     "src/README.md",
   ])("should ignore %s", (path) => {
