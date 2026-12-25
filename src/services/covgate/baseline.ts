@@ -1,6 +1,10 @@
+import { join } from "node:path/posix";
+
 import { CONFIG_FILE, type CovgateConfig, parseConfig } from "./config.js";
+import { readIfPresent } from "./files.js";
 import { readFileAt } from "./git.js";
-import { fail, type FolderVerdict } from "./verdict.js";
+import { parsePercent } from "./requirement.js";
+import { fail, type FolderVerdict, type Verdict } from "./verdict.js";
 
 export function judgeAgainstBase(
   config: CovgateConfig,
@@ -11,20 +15,23 @@ export function judgeAgainstBase(
     return [];
   }
   const base = parseConfig(baseText);
-  return [...config.belowMin]
-    .map(([name, score]) => ({ name, score, floor: floorOf(name, base) }))
-    .filter(({ score, floor }) => score < floor)
-    .map(({ name, score, floor }) => ({
-      name,
-      ...fail(
-        `coverage_below_min lists ${score}%, but ${baseRef} required ${floor}%; add tests instead`,
-      ),
-    }));
+  return [...config.belowMin].flatMap((name) => {
+    const path = join(name, ".covgate");
+    const score = parsePercent(readIfPresent(path) ?? "");
+    const floor = base.exempt.has(name)
+      ? 0
+      : floorOf(readFileAt(baseRef, path), base.minCoverage);
+    return score < floor ? [{ name, ...failLowered(score, floor) }] : [];
+  });
 }
 
-function floorOf(folder: string, base: CovgateConfig): number {
-  if (base.exempt.has(folder)) {
-    return 0;
-  }
-  return base.belowMin.get(folder) ?? base.minCoverage;
+function floorOf(covgateText: string | undefined, minCoverage: number): number {
+  const percent = parsePercent(covgateText ?? "");
+  return Number.isNaN(percent) ? minCoverage : Math.min(percent, minCoverage);
+}
+
+function failLowered(score: number, floor: number): Verdict {
+  return fail(
+    `.covgate says ${score}%, but the base commit required ${floor}%; add tests instead`,
+  );
 }

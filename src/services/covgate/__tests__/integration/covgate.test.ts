@@ -44,7 +44,7 @@ describe("runCovgate", () => {
 
   it.each([
     { coverage_exempt: { gone: "generated code" } },
-    { coverage_below_min: { gone: 50 } },
+    { coverage_below_min: ["gone"] },
   ])("should fail for %j without source files", (entries) => {
     const config = JSON.stringify({ min_coverage: 80, ...entries });
     trackFiles({ "a/a.ts": 80 }, { "tstools.json": config });
