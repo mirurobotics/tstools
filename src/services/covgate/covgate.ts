@@ -1,10 +1,13 @@
+import { join } from "node:path/posix";
+
 import { CONFIG_FILE, type CovgateConfig, parseConfig } from "./config.js";
 import { CovgateError } from "./errors.js";
-import { readRequired } from "./files.js";
+import { readIfPresent, readRequired } from "./files.js";
 import { collectFolders, type Folder } from "./folders.js";
 import { listTrackedFiles } from "./git.js";
 import { parseReport, REPORT_FILE } from "./report.js";
-import { judgeFolder } from "./verdict.js";
+import { requirementOf } from "./requirement.js";
+import { judgeFolder, type Verdict } from "./verdict.js";
 
 export function runCovgate(): void {
   const config = parseConfig(
@@ -17,7 +20,7 @@ export function runCovgate(): void {
   write(`Checking folder coverage (minimum: ${config.minCoverage}%)...`);
   const failures: string[] = [];
   for (const folder of folders) {
-    const { passed, detail } = judgeFolder(folder, config);
+    const { passed, detail } = judge(folder, config);
     write(`${passed ? "✅" : "❌"} ${folder.name}: ${detail}`);
     if (!passed) {
       failures.push(folder.name);
@@ -31,6 +34,12 @@ export function runCovgate(): void {
     throw new CovgateError(`covgate failed: ${failures.join(", ")}`);
   }
   write("All folders meet their minimum coverage");
+}
+
+function judge(folder: Folder, config: CovgateConfig): Verdict {
+  const covgateText = readIfPresent(join(folder.name, ".covgate"));
+  const requirement = requirementOf(folder.name, config, covgateText);
+  return judgeFolder(folder, requirement, config.minCoverage);
 }
 
 function staleEntries(config: CovgateConfig, folders: Folder[]): string[] {

@@ -1,6 +1,6 @@
-import { type CovgateConfig, isPercent } from "./config.js";
 import type { Folder } from "./folders.js";
 import { REPORT_FILE } from "./report.js";
+import type { Requirement } from "./requirement.js";
 
 const TIGHTNESS_TOLERANCE = 0.5;
 
@@ -9,50 +9,53 @@ export interface Verdict {
   readonly detail: string;
 }
 
-export function judgeFolder(folder: Folder, config: CovgateConfig): Verdict {
-  const { name, raisedMinimum, unreported } = folder;
-  const reason = config.exempt.get(name);
-  if (reason !== undefined) {
-    return pass(`exempt (${reason})`);
+type Minimum = Extract<Requirement, { percent: number }>;
+
+export function judgeFolder(
+  folder: Folder,
+  requirement: Requirement,
+  minCoverage: number,
+): Verdict {
+  if (requirement.kind === "exempt") {
+    return pass(`exempt (${requirement.reason})`);
   }
-  if (raisedMinimum !== undefined && config.belowMin.has(name)) {
-    return fail("has a .covgate and a coverage_below_min entry; remove one");
+  if (requirement.kind === "invalid") {
+    return fail(requirement.problem);
   }
-  if (!isPercent(raisedMinimum ?? 100, config.minCoverage)) {
-    return fail(`set .covgate to a number from ${config.minCoverage} to 100`);
-  }
-  if (unreported.length > 0) {
-    const files = unreported.join(", ");
+  if (folder.unreported.length > 0) {
+    const files = folder.unreported.join(", ");
     return fail(
       `not in ${REPORT_FILE}: ${files}; include them in coverage or add the folder to coverage_exempt`,
     );
   }
-  return folder.total === 0
-    ? pass("no lines to cover")
-    : judgeScore(folder, config);
+  if (folder.total === 0) {
+    return pass("no lines to cover");
+  }
+  const actual = Math.floor((folder.covered * 10000) / folder.total) / 100;
+  return judgeScore(actual, requirement, minCoverage);
 }
 
-function judgeScore(folder: Folder, config: CovgateConfig): Verdict {
-  const actual = Math.floor((folder.covered * 10000) / folder.total) / 100;
-  const recorded = config.belowMin.get(folder.name);
-  if (recorded !== undefined && actual >= config.minCoverage) {
+function judgeScore(
+  actual: number,
+  { kind, percent }: Minimum,
+  minCoverage: number,
+): Verdict {
+  if (kind === "belowMin" && actual >= minCoverage) {
     return fail(
-      `${actual}% (meets the ${config.minCoverage}% minimum; remove it from coverage_below_min)`,
+      `${actual}% (meets the ${minCoverage}% minimum; remove it from coverage_below_min)`,
     );
   }
-  const pinned = folder.raisedMinimum ?? recorded;
-  const required = pinned ?? config.minCoverage;
-  if (actual < required) {
-    return fail(`${actual}% (requires ${required}%; add tests)`);
+  if (actual < percent) {
+    return fail(`${actual}% (requires ${percent}%; add tests)`);
   }
-  const gap = toHundredths(actual - required);
-  if (pinned === undefined || gap <= TIGHTNESS_TOLERANCE) {
-    return pass(`${actual}% (requires ${required}%)`);
+  const gap = toHundredths(actual - percent);
+  if (kind === "default" || gap <= TIGHTNESS_TOLERANCE) {
+    return pass(`${actual}% (requires ${percent}%)`);
   }
-  const source = recorded === undefined ? ".covgate" : "coverage_below_min";
   const atLeast = toHundredths(actual - TIGHTNESS_TOLERANCE);
+  const source = kind === "raised" ? ".covgate" : "coverage_below_min";
   return fail(
-    `${actual}% (requires ${required}%; loose: required lags actual by ${gap}pp; update ${source} to >= ${atLeast})`,
+    `${actual}% (requires ${percent}%; loose: required lags actual by ${gap}pp; update ${source} to >= ${atLeast})`,
   );
 }
 
