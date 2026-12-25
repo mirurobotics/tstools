@@ -32,8 +32,6 @@ export function collectFolders(
 }
 
 function isSourceFile(path: string): boolean {
-  return (
-    matchesGlob(path, CODE_FILES) &&
-    !NON_SOURCE_FILES.some((glob) => matchesGlob(path, glob))
-  );
+  const isExcluded = NON_SOURCE_FILES.some((glob) => matchesGlob(path, glob));
+  return matchesGlob(path, CODE_FILES) && !isExcluded;
 }

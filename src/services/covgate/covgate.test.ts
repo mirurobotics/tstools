@@ -1,0 +1,96 @@
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { runCovgate } from "./covgate.js";
+import { CovgateError } from "./errors.js";
+
+const START_DIR = process.cwd();
+const CONFIG = JSON.stringify({ min_coverage: 80 });
+
+function trackFiles(
+  percents: Record<string, number>,
+  overrides: Record<string, string> = {},
+): void {
+  writeFiles({
+    "tstools.json": CONFIG,
+    "coverage/lcov.info": lcov(percents),
+    ...Object.fromEntries(Object.keys(percents).map((path) => [path, ""])),
+    ...overrides,
+  });
+  execFileSync("git", ["init", "--quiet"]);
+  execFileSync("git", ["add", "--all"]);
+}
+
+function writeFiles(files: Record<string, string>): void {
+  for (const [path, text] of Object.entries(files)) {
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, text);
+  }
+}
+
+function lcov(percents: Record<string, number>): string {
+  return Object.entries(percents)
+    .map(([path, hit]) => `SF:${path}\nLF:100\nLH:${hit}\nend_of_record\n`)
+    .join("");
+}
+
+function printedFolders(): string[] {
+  const { calls } = vi.mocked(process.stdout.write).mock;
+  const output = calls.map(([text]) => String(text)).join("");
+  return output.match(/^(✅|❌) [^:]+/gm) ?? [];
+}
+
+describe("runCovgate", () => {
+  let repo: string;
+
+  beforeEach(() => {
+    repo = mkdtempSync(join(tmpdir(), "covgate-"));
+    process.chdir(repo);
+    vi.spyOn(process.stdout, "write").mockReturnValue(true);
+  });
+
+  afterEach(() => {
+    process.chdir(START_DIR);
+    rmSync(repo, { recursive: true, force: true });
+  });
+
+  it("should pass when every folder meets its minimum", () => {
+    trackFiles({ "main.ts": 80, "src/a.ts": 100 });
+    runCovgate();
+    expect(printedFolders()).toEqual(["✅ .", "✅ src"]);
+  });
+
+  it("should print every folder before failing", () => {
+    trackFiles({ "a/a.ts": 79, "b/b.ts": 80, "c/c.ts": 0 });
+    expect(runCovgate).toThrow(CovgateError);
+    expect(printedFolders()).toEqual(["❌ a", "✅ b", "❌ c"]);
+  });
+
+  it("should fail for a map entry without source files", () => {
+    const config = { min_coverage: 80, coverage_below_min: { gone: 50 } };
+    trackFiles({ "a/a.ts": 80 }, { "tstools.json": JSON.stringify(config) });
+    expect(runCovgate).toThrow(CovgateError);
+    expect(printedFolders()).toEqual(["✅ a", "❌ gone"]);
+  });
+
+  it("should apply a folder's .covgate", () => {
+    trackFiles({ "a/a.ts": 90, "b/b.ts": 90 }, { "a/.covgate": "95\n" });
+    expect(runCovgate).toThrow(CovgateError);
+    expect(printedFolders()).toEqual(["❌ a", "✅ b"]);
+  });
+
+  it.each(["tstools.json", "coverage/lcov.info"])("should need %s", (path) => {
+    trackFiles({ "a/a.ts": 80 });
+    rmSync(path);
+    expect(runCovgate).toThrow(CovgateError);
+  });
+
+  it("should fail outside a git repository", () => {
+    writeFiles({ "tstools.json": CONFIG, "coverage/lcov.info": "" });
+    expect(runCovgate).toThrow(CovgateError);
+  });
+});
