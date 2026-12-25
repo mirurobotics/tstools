@@ -1,4 +1,4 @@
-import { join } from "node:path/posix";
+import { basename, dirname, join } from "node:path/posix";
 
 import { CONFIG_FILE, type CovgateConfig, parseConfig } from "./config.js";
 import { readIfPresent, readRequired } from "./files.js";
@@ -15,7 +15,7 @@ export interface MeasuredFolder extends Folder {
 
 export interface Measurement {
   readonly config: CovgateConfig;
-  readonly trackedFiles: string[];
+  readonly covgateFolders: ReadonlySet<string>;
   readonly folders: MeasuredFolder[];
 }
 
@@ -27,10 +27,20 @@ export function measureFolders(): Measurement {
     readRequired(REPORT_FILE, "run the tests with an lcov coverage reporter"),
   );
   const trackedFiles = listTrackedFiles();
+  const covgateFolders = findCovgateFolders(trackedFiles);
   const folders = collectFolders(trackedFiles, report).map((folder) => {
-    const covgateText = readIfPresent(join(folder.name, COVGATE_FILE));
+    const covgateText = covgateFolders.has(folder.name)
+      ? readIfPresent(join(folder.name, COVGATE_FILE))
+      : undefined;
     const requirement = requirementOf(folder.name, config, covgateText);
     return { ...folder, requirement };
   });
-  return { config, trackedFiles, folders };
+  return { config, covgateFolders, folders };
+}
+
+function findCovgateFolders(trackedFiles: string[]): Set<string> {
+  const covgates = trackedFiles.filter(
+    (path) => basename(path) === COVGATE_FILE,
+  );
+  return new Set(covgates.map((path) => dirname(path)));
 }

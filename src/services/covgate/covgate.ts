@@ -9,14 +9,14 @@ import { writeLine } from "./output.js";
 import { fail, type FolderVerdict, judgeFolder } from "./verdict.js";
 
 export function runCovgate(baseRef?: string): void {
-  const { config, trackedFiles, folders } = measureFolders();
+  const { config, covgateFolders, folders } = measureFolders();
   writeLine(`Checking folder coverage (minimum: ${config.minCoverage}%)...`);
   reportVerdicts([
     ...folders.map((folder) => ({
       name: folder.name,
       ...judgeFolder(folder, folder.requirement, config.minCoverage),
     })),
-    ...judgeStaleFolders(config, folders, trackedFiles),
+    ...judgeStaleFolders(config, folders, covgateFolders),
     ...(baseRef ? judgeAgainstBase(config, baseRef) : []),
   ]);
 }
@@ -24,16 +24,13 @@ export function runCovgate(baseRef?: string): void {
 function judgeStaleFolders(
   config: CovgateConfig,
   folders: Folder[],
-  trackedFiles: string[],
+  covgateFolders: ReadonlySet<string>,
 ): FolderVerdict[] {
   const names = new Set(folders.map(({ name }) => name));
-  const raised = trackedFiles
-    .filter((path) => basename(path) === COVGATE_FILE)
-    .map((path) => dirname(path));
   const keys = new Set([
     ...config.exempt.keys(),
     ...config.belowMin,
-    ...raised,
+    ...covgateFolders,
   ]);
   return [...keys]
     .filter((name) => !names.has(name))
