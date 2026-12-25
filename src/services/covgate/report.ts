@@ -25,7 +25,7 @@ function lineCount(record: string, name: string): number {
   const count = recordField(record, name);
   if (!/^\d+$/.test(count)) {
     const path = recordField(record, "SF");
-    throw new CovgateError(`${REPORT_FILE}: ${path} needs a ${name} line count`);
+    throw new CovgateError(`${REPORT_FILE}: ${path} needs a ${name} count`);
   }
   return Number(count);
 }
