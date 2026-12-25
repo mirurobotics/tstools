@@ -37,4 +37,10 @@ describe("judgeFolder", () => {
     const verdict = judgeFolder(folder, { kind, percent }, 80);
     expect(verdict.passed).toBe(passed);
   });
+
+  it("should suggest a .covgate within the tolerance", () => {
+    const folder = { ...COVERED, covered: 90_510, total: 100_000 };
+    const verdict = judgeFolder(folder, { kind: "raised", percent: 90 }, 80);
+    expect(verdict.detail).toContain("update .covgate to >= 90.01");
+  });
 });

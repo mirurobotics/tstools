@@ -19,17 +19,29 @@ export function runCovgate(baseRef?: string): void {
   );
   const trackedFiles = listTrackedFiles();
   const folders = collectFolders(trackedFiles, report);
+  const covgateFolders = findCovgateFolders(trackedFiles);
   write(`Checking folder coverage (minimum: ${config.minCoverage}%)...`);
   reportVerdicts([
-    ...folders.map((folder) => judge(folder, config)),
-    ...judgeStaleFolders(config, folders, trackedFiles),
+    ...folders.map((folder) => judge(folder, config, covgateFolders)),
+    ...judgeStaleFolders(config, folders, covgateFolders),
     ...(baseRef ? judgeAgainstBase(config, baseRef) : []),
   ]);
 }
 
-function judge(folder: Folder, config: CovgateConfig): FolderVerdict {
+function findCovgateFolders(trackedFiles: string[]): Set<string> {
+  const covgates = trackedFiles.filter((path) => basename(path) === ".covgate");
+  return new Set(covgates.map((path) => dirname(path)));
+}
+
+function judge(
+  folder: Folder,
+  config: CovgateConfig,
+  covgateFolders: Set<string>,
+): FolderVerdict {
   const { name } = folder;
-  const covgateText = readIfPresent(join(name, ".covgate"));
+  const covgateText = covgateFolders.has(name)
+    ? readIfPresent(join(name, ".covgate"))
+    : undefined;
   const requirement = requirementOf(name, config, covgateText);
   return { name, ...judgeFolder(folder, requirement, config.minCoverage) };
 }
@@ -37,16 +49,13 @@ function judge(folder: Folder, config: CovgateConfig): FolderVerdict {
 function judgeStaleFolders(
   config: CovgateConfig,
   folders: Folder[],
-  trackedFiles: string[],
+  covgateFolders: Set<string>,
 ): FolderVerdict[] {
   const names = new Set(folders.map(({ name }) => name));
-  const raised = trackedFiles
-    .filter((path) => basename(path) === ".covgate")
-    .map((path) => dirname(path));
   const keys = new Set([
     ...config.exempt.keys(),
     ...config.belowMin,
-    ...raised,
+    ...covgateFolders,
   ]);
   return [...keys]
     .filter((name) => !names.has(name))
