@@ -15,7 +15,9 @@ export function requirementOf(
 ): Requirement {
   const reason = config.exempt.get(folder);
   if (reason !== undefined) {
-    return { kind: "exempt", reason };
+    return covgateText === undefined
+      ? { kind: "exempt", reason }
+      : invalid("exempt; remove its .covgate");
   }
   if (config.belowMin.has(folder)) {
     return belowMinRequirement(covgateText, config.minCoverage);

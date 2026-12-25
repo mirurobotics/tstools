@@ -38,8 +38,8 @@ describe("requirementOf", () => {
     });
   });
 
-  it.each([undefined, "90\n"])("should exempt with .covgate %j", (text) => {
-    expect(requirementOf("src/generated", CONFIG, text)).toEqual({
+  it("should exempt a folder with a reason", () => {
+    expect(requirementOf("src/generated", CONFIG, undefined)).toEqual({
       kind: "exempt",
       reason: "generated code",
     });
@@ -50,6 +50,7 @@ describe("requirementOf", () => {
     ["src/rules", "100.1\n"],
     ["src/rules", ""],
     ["src/rules", "high\n"],
+    ["src/generated", "90\n"],
     ["src/commands", undefined],
     ["src/commands", ""],
     ["src/commands", "-1\n"],
