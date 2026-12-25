@@ -9,12 +9,16 @@ describe("parseConfig", () => {
     expect(parseConfig(text)).toEqual({ minCoverage: percent });
   });
 
+  it("should default to a min_coverage of 80", () => {
+    expect(parseConfig("{}")).toEqual({ minCoverage: 80 });
+  });
+
   it.each(["", "{", "[]", "null", "80"])("should reject text %j", (text) => {
     expect(() => parseConfig(text)).toThrow(CovgateError);
   });
 
   it.each([
-    {},
+    { min_coverage: null },
     { min_coverage: 79.9 },
     { min_coverage: 100.1 },
     { min_coverage: "80" },

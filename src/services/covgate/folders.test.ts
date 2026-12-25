@@ -28,6 +28,7 @@ describe("collectFolders", () => {
     "src/__tests__/helpers.ts",
     "src/.server/a.test.ts",
     "src/types.d.ts",
+    "vitest.config.ts",
     "src/README.md",
   ])("should ignore %s", (path) => {
     const report = [{ path, covered: 1, total: 1 }];

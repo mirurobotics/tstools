@@ -22,9 +22,7 @@ export interface Measurement {
 }
 
 export function measureFolders(): Measurement {
-  const { minCoverage } = parseConfig(
-    readRequired(CONFIG_FILE, "add one that sets min_coverage"),
-  );
+  const { minCoverage } = parseConfig(readIfPresent(CONFIG_FILE) ?? "{}");
   const report = parseReport(
     readRequired(REPORT_FILE, "run the tests with an lcov coverage reporter"),
   );
