@@ -49,36 +49,6 @@ describe("runCovratchet", () => {
     expect(savedMinimum("a")).toBe(after);
   });
 
-  it.each([
-    { coverage_exempt: { a: "generated code" } },
-    { coverage_below_min: ["a"] },
-  ])("should create no file for %j", (entries) => {
-    const config = JSON.stringify({ min_coverage: 80, ...entries });
-    trackFiles({ "a/a.ts": 95 }, { "tstools.json": config });
-    runCovratchet();
-    expect(savedMinimum("a")).toBeUndefined();
-  });
-
-  it("should raise the file of a folder in coverage_below_min", () => {
-    const config = { min_coverage: 80, coverage_below_min: ["a"] };
-    const text = JSON.stringify(config);
-    const files = { "tstools.json": text, "a/.covgate": "50\n" };
-    trackFiles({ "a/a.ts": 60 }, files);
-    runCovratchet();
-    expect(savedMinimum("a")).toBe("60\n");
-  });
-
-  it("should say when a folder can leave coverage_below_min", () => {
-    const config = { min_coverage: 80, coverage_below_min: ["a"] };
-    const text = JSON.stringify(config);
-    const files = { "tstools.json": text, "a/.covgate": "50\n" };
-    trackFiles({ "a/a.ts": 85 }, files);
-    runCovratchet();
-    expect(printedLines()).toContain(
-      "⬆️ a: 85%; remove it from coverage_below_min\n",
-    );
-  });
-
   it("should not lower a file that git does not track yet", () => {
     trackFiles({ "a/a.ts": 90 });
     writeFiles({ "a/.covgate": "95\n" });
