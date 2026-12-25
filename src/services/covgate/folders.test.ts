@@ -30,10 +30,19 @@ describe("collectFolders", () => {
     "src/types.d.ts",
     "vitest.config.ts",
     "packages/a/vitest.config.cts",
+    "vite.config.ts",
     "src/README.md",
   ])("should ignore %s", (path) => {
     const report = [{ path, covered: 1, total: 1 }];
     expect(collectFolders([path], report)).toEqual([]);
+  });
+
+  it("should count a vite.config outside the root, which Vitest measures", () => {
+    const path = "packages/a/vite.config.ts";
+    const report = [{ path, covered: 1, total: 1 }];
+    expect(collectFolders([path], report)).toEqual([
+      { name: "packages/a", unreported: [], covered: 1, total: 1 },
+    ]);
   });
 
   it("should list unreported files and ignore untracked ones", () => {
