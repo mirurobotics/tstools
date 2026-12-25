@@ -4,14 +4,13 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { CODE_EXTENSIONS } from "../../extensions.js";
+import { CODE_FILES } from "../../sourcefiles.js";
 import type { LintOptions } from "./lint.js";
 
 const ESLINT_CONFIG = join(
   dirname(fileURLToPath(import.meta.url)),
   "eslint.config.js",
 );
-const CODE_GLOB = `**/*.${CODE_EXTENSIONS}`;
 
 export function runEslint(opts: LintOptions): boolean {
   const flags = ["--config", ESLINT_CONFIG, "--max-warnings=0"];
@@ -35,7 +34,7 @@ export function runTsc(): boolean {
 function prettierTargets(paths: string[]): string[] {
   return paths.map((path) =>
     statSync(path, { throwIfNoEntry: false })?.isDirectory()
-      ? `${path}/${CODE_GLOB}`
+      ? `${path}/${CODE_FILES}`
       : path,
   );
 }
