@@ -1,4 +1,4 @@
-import { basename, dirname, join, matchesGlob } from "node:path/posix";
+import { basename, dirname, extname, join } from "node:path/posix";
 
 import { CONFIG_FILE, parseConfig } from "./config.js";
 import { readIfPresent, readRequired } from "./files.js";
@@ -12,7 +12,7 @@ import {
   requirementOf,
 } from "./requirement.js";
 
-const OTHER_LANGUAGE_FILES = "**/*.{go,py,rs}";
+const OTHER_LANGUAGES = [".go", ".py", ".rs"];
 
 export interface MeasuredFolder extends Folder {
   readonly requirement: Requirement;
@@ -51,7 +51,7 @@ function findCovgateFolders(trackedFiles: string[]): Set<string> {
     (path) => basename(path) === COVGATE_FILE,
   );
   const otherFiles = trackedFiles.filter((path) =>
-    matchesGlob(path, OTHER_LANGUAGE_FILES),
+    OTHER_LANGUAGES.includes(extname(path)),
   );
   const otherFolders = new Set(otherFiles.map((path) => dirname(path)));
   const folders = covgates.map((path) => dirname(path));
