@@ -1,12 +1,13 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { readBaseFloors } from "../../baseline.js";
 import { CovgateError } from "../../errors.js";
+import { writeFiles } from "./repository.js";
 
 const START_DIR = process.cwd();
 const AUTHOR = ["-c", "user.name=test", "-c", "user.email=test@example.com"];
@@ -25,13 +26,6 @@ function baseFloors(...names: string[]): Record<string, number> {
 
 function configText(listed: string[]): string {
   return JSON.stringify({ min_coverage: 80, coverage_below_min: listed });
-}
-
-function writeFiles(files: Record<string, string>): void {
-  for (const [path, text] of Object.entries(files)) {
-    mkdirSync(dirname(path), { recursive: true });
-    writeFileSync(path, text);
-  }
 }
 
 describe("readBaseFloors", () => {
