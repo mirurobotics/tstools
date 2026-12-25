@@ -24,25 +24,21 @@ function loweredFolders(
   scores: Record<string, number>,
   minimum = 80,
 ): string[] {
-  const files = listFolders(scores, minimum);
-  writeFiles(files);
-  const config = parseConfig(files["tstools.json"]);
+  writeFiles(covgateFiles(scores));
+  const config = parseConfig(configText(Object.keys(scores), minimum));
   return judgeAgainstBase(config, "HEAD").map(({ name }) => name);
 }
 
-function listFolders(scores: Record<string, number>, minimum = 80) {
-  const covgates = Object.entries(scores).map(([name, score]) => [
-    `${name}/.covgate`,
-    `${score}\n`,
-  ]);
-  const config = {
-    min_coverage: minimum,
-    coverage_below_min: Object.keys(scores),
-  };
-  return {
-    ...(Object.fromEntries(covgates) as Record<string, string>),
-    "tstools.json": JSON.stringify(config),
-  };
+function covgateFiles(scores: Record<string, number>): Record<string, string> {
+  const files: Record<string, string> = {};
+  for (const [name, score] of Object.entries(scores)) {
+    files[`${name}/.covgate`] = `${score}\n`;
+  }
+  return files;
+}
+
+function configText(listed: string[], minimum = 80): string {
+  return JSON.stringify({ min_coverage: minimum, coverage_below_min: listed });
 }
 
 function writeFiles(files: Record<string, string>): void {
@@ -71,12 +67,18 @@ describe("judgeAgainstBase", () => {
     ["a lowered score", { src: 49.9 }, ["src"]],
     ["a new folder", { src: 50, added: 79 }, ["added"]],
   ])("should judge %s", (_, listed, expected) => {
-    commitBase(listFolders({ src: 50 }));
+    commitBase({
+      "tstools.json": configText(["src"]),
+      ...covgateFiles({ src: 50 }),
+    });
     expect(loweredFolders(listed)).toEqual(expected);
   });
 
   it("should allow folders that only miss a raised minimum", () => {
-    commitBase({ ...listFolders({}), "above/.covgate": "95\n" });
+    commitBase({
+      "tstools.json": configText([]),
+      ...covgateFiles({ above: 95 }),
+    });
     const scores = { above: 80, met: 80, missed: 79.9 };
     expect(loweredFolders(scores, 90)).toEqual(["missed"]);
   });
@@ -95,7 +97,7 @@ describe("judgeAgainstBase", () => {
 
   it("should fail for an unknown ref", () => {
     commitBase({});
-    const config = parseConfig(listFolders({})["tstools.json"]);
+    const config = parseConfig(configText([]));
     expect(() => judgeAgainstBase(config, "missing")).toThrow(CovgateError);
   });
 });
