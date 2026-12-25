@@ -48,6 +48,15 @@ describe("runCovgate", () => {
     expect(printedFolders()).toEqual(["✅ a/b", "❌ a"]);
   });
 
+  it.each(["main.go", "main.py", "main.rs"])(
+    "should leave the .covgate beside a %s to its own tool",
+    (file) => {
+      trackFiles({ "a/a.ts": 80 }, { "b/.covgate": "95\n", [`b/${file}`]: "" });
+      runCovgate();
+      expect(printedFolders()).toEqual(["✅ a"]);
+    },
+  );
+
   it("should apply a folder's .covgate", () => {
     trackFiles({ "a/a.ts": 90, "b/b.ts": 90 }, { "a/.covgate": "95\n" });
     expect(runCovgate).toThrow(CovgateError);
