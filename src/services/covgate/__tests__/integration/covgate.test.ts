@@ -54,13 +54,6 @@ describe("runCovgate", () => {
     expect(printedFolders()).toEqual(["❌ a", "✅ b"]);
   });
 
-  it("should ignore a .covgate that git doesn't track", () => {
-    trackFiles({ "a/a.ts": 90 });
-    writeFiles({ "a/.covgate": "95\n" });
-    runCovgate();
-    expect(printedFolders()).toEqual(["✅ a"]);
-  });
-
   it.each(["tstools.json", "coverage/lcov.info"])("should need %s", (path) => {
     trackFiles({ "a/a.ts": 80 });
     rmSync(path);

@@ -29,15 +29,15 @@ export function measureFolders(): Measurement {
     readRequired(REPORT_FILE, "run the tests with an lcov coverage reporter"),
   );
   const trackedFiles = listTrackedFiles();
-  const covgateFolders = findCovgateFolders(trackedFiles);
   const folders = collectFolders(trackedFiles, report).map((folder) => {
-    const covgateText = covgateFolders.has(folder.name)
-      ? readIfPresent(join(folder.name, COVGATE_FILE))
-      : undefined;
-    const requirement = requirementOf(minCoverage, covgateText);
-    return { ...folder, requirement };
+    const covgateText = readIfPresent(join(folder.name, COVGATE_FILE));
+    return { ...folder, requirement: requirementOf(minCoverage, covgateText) };
   });
-  return { minCoverage, covgateFolders, folders };
+  return {
+    minCoverage,
+    covgateFolders: findCovgateFolders(trackedFiles),
+    folders,
+  };
 }
 
 function findCovgateFolders(trackedFiles: string[]): Set<string> {
