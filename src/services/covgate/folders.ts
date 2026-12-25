@@ -32,6 +32,9 @@ export function collectFolders(
 }
 
 function isSourceFile(path: string): boolean {
-  const isExcluded = NON_SOURCE_FILES.some((glob) => matchesGlob(path, glob));
-  return matchesGlob(path, CODE_FILES) && !isExcluded;
+  const undotted = path.replaceAll(/(^|\/)\.+/g, "$1");
+  const isExcluded = NON_SOURCE_FILES.some((glob) =>
+    matchesGlob(undotted, glob),
+  );
+  return matchesGlob(undotted, CODE_FILES) && !isExcluded;
 }

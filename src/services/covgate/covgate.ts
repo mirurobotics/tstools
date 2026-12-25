@@ -1,4 +1,4 @@
-import { join } from "node:path/posix";
+import { basename, dirname, join } from "node:path/posix";
 
 import { judgeAgainstBase } from "./baseline.js";
 import { CONFIG_FILE, type CovgateConfig, parseConfig } from "./config.js";
@@ -10,29 +10,21 @@ import { parseReport, REPORT_FILE } from "./report.js";
 import { requirementOf } from "./requirement.js";
 import { fail, type FolderVerdict, judgeFolder } from "./verdict.js";
 
-export function runCovgate(baseRef = process.env.COVERAGE_BASE): void {
+export function runCovgate(baseRef?: string): void {
   const config = parseConfig(
     readRequired(CONFIG_FILE, "add one that sets min_coverage"),
   );
   const report = parseReport(
     readRequired(REPORT_FILE, "run the tests with an lcov coverage reporter"),
   );
-  const folders = collectFolders(listTrackedFiles(), report);
+  const trackedFiles = listTrackedFiles();
+  const folders = collectFolders(trackedFiles, report);
   write(`Checking folder coverage (minimum: ${config.minCoverage}%)...`);
-  const verdicts = [
+  reportVerdicts([
     ...folders.map((folder) => judge(folder, config)),
-    ...judgeStaleEntries(config, folders),
+    ...judgeStaleFolders(config, folders, trackedFiles),
     ...(baseRef ? judgeAgainstBase(config, baseRef) : []),
-  ];
-  for (const { name, passed, detail } of verdicts) {
-    write(`${passed ? "✅" : "❌"} ${name}: ${detail}`);
-  }
-  const failures = verdicts.filter(({ passed }) => !passed);
-  if (failures.length > 0) {
-    const names = failures.map(({ name }) => name).join(", ");
-    throw new CovgateError(`covgate failed: ${names}`);
-  }
-  write("All folders meet their minimum coverage");
+  ]);
 }
 
 function judge(folder: Folder, config: CovgateConfig): FolderVerdict {
@@ -42,18 +34,34 @@ function judge(folder: Folder, config: CovgateConfig): FolderVerdict {
   return { name, ...judgeFolder(folder, requirement, config.minCoverage) };
 }
 
-function judgeStaleEntries(
+function judgeStaleFolders(
   config: CovgateConfig,
   folders: Folder[],
+  trackedFiles: string[],
 ): FolderVerdict[] {
   const names = new Set(folders.map(({ name }) => name));
-  const entries = [...config.exempt.keys(), ...config.belowMin.keys()];
-  return entries
+  const raised = trackedFiles
+    .filter((path) => basename(path) === ".covgate")
+    .map((path) => dirname(path));
+  const keys = [...config.exempt.keys(), ...config.belowMin.keys(), ...raised];
+  return keys
     .filter((name) => !names.has(name))
     .map((name) => ({
       name,
-      ...fail(`no source files; remove it from ${CONFIG_FILE}`),
+      ...fail("no source files; remove its minimum or exemption"),
     }));
+}
+
+function reportVerdicts(verdicts: FolderVerdict[]): void {
+  for (const { name, passed, detail } of verdicts) {
+    write(`${passed ? "✅" : "❌"} ${name}: ${detail}`);
+  }
+  const failures = verdicts.filter(({ passed }) => !passed);
+  if (failures.length > 0) {
+    const names = failures.map(({ name }) => name).join(", ");
+    throw new CovgateError(`covgate failed: ${names}`);
+  }
+  write("All folders meet their minimum coverage");
 }
 
 function write(message: string): void {

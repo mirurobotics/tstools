@@ -1,5 +1,7 @@
 import { relative, sep } from "node:path";
 
+import { CovgateError } from "./errors.js";
+
 export const REPORT_FILE = "coverage/lcov.info";
 
 export interface FileCoverage {
@@ -14,9 +16,18 @@ export function parseReport(text: string): FileCoverage[] {
     .filter((record) => recordField(record, "SF") !== "")
     .map((record) => ({
       path: relative("", recordField(record, "SF")).split(sep).join("/"),
-      covered: Number(recordField(record, "LH")),
-      total: Number(recordField(record, "LF")),
+      covered: lineCount(record, "LH"),
+      total: lineCount(record, "LF"),
     }));
+}
+
+function lineCount(record: string, name: string): number {
+  const count = recordField(record, name);
+  if (!/^\d+$/.test(count)) {
+    const path = recordField(record, "SF");
+    throw new CovgateError(`${REPORT_FILE}: ${path} needs a ${name} line count`);
+  }
+  return Number(count);
 }
 
 function recordField(record: string, name: string): string {

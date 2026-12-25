@@ -5,8 +5,8 @@ import { dirname, join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { runCovgate } from "./covgate.js";
-import { CovgateError } from "./errors.js";
+import { runCovgate } from "../../covgate.js";
+import { CovgateError } from "../../errors.js";
 
 const START_DIR = process.cwd();
 const CONFIG = JSON.stringify({ min_coverage: 80 });
@@ -70,11 +70,20 @@ describe("runCovgate", () => {
     expect(printedFolders()).toEqual(["❌ a", "✅ b", "❌ c"]);
   });
 
-  it("should fail for a map entry without source files", () => {
-    const config = { min_coverage: 80, coverage_below_min: { gone: 50 } };
-    trackFiles({ "a/a.ts": 80 }, { "tstools.json": JSON.stringify(config) });
+  it.each([
+    { coverage_exempt: { gone: "generated code" } },
+    { coverage_below_min: { gone: 50 } },
+  ])("should fail for %j without source files", (entries) => {
+    const config = JSON.stringify({ min_coverage: 80, ...entries });
+    trackFiles({ "a/a.ts": 80 }, { "tstools.json": config });
     expect(runCovgate).toThrow(CovgateError);
     expect(printedFolders()).toEqual(["✅ a", "❌ gone"]);
+  });
+
+  it("should fail for a .covgate without source files", () => {
+    trackFiles({ "a/b/b.ts": 80 }, { "a/.covgate": "95\n" });
+    expect(runCovgate).toThrow(CovgateError);
+    expect(printedFolders()).toEqual(["✅ a/b", "❌ a"]);
   });
 
   it("should apply a folder's .covgate", () => {
@@ -87,6 +96,11 @@ describe("runCovgate", () => {
     trackFiles({ "a/a.ts": 80 });
     rmSync(path);
     expect(runCovgate).toThrow(CovgateError);
+  });
+
+  it("should fail for a base commit that doesn't exist", () => {
+    trackFiles({ "a/a.ts": 80 });
+    expect(() => runCovgate("missing")).toThrow(CovgateError);
   });
 
   it("should fail outside a git repository", () => {

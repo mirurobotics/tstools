@@ -5,9 +5,9 @@ import { join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { judgeAgainstBase } from "./baseline.js";
-import { parseConfig } from "./config.js";
-import { CovgateError } from "./errors.js";
+import { judgeAgainstBase } from "../../baseline.js";
+import { parseConfig } from "../../config.js";
+import { CovgateError } from "../../errors.js";
 
 const START_DIR = process.cwd();
 const AUTHOR = ["-c", "user.name=test", "-c", "user.email=test@example.com"];
