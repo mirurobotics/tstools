@@ -28,9 +28,7 @@ export function judgeFolder(
   }
   if (folder.unreported.length > 0) {
     const files = folder.unreported.join(", ");
-    return fail(
-      `not in ${REPORT_FILE}: ${files}; include them in coverage or add the folder to coverage_exempt`,
-    );
+    return fail(`not in ${REPORT_FILE}: ${files}; include them in coverage`);
   }
   if (folder.total === 0) {
     return pass("no lines to cover");
@@ -57,9 +55,8 @@ function judgeScore(
     return pass(`${actual}% (requires ${percent}%)`);
   }
   const atLeast = toHundredths(actual - TIGHTNESS_TOLERANCE);
-  const source = kind === "raised" ? ".covgate" : "coverage_below_min";
   return fail(
-    `${actual}% (requires ${percent}%; loose: required lags actual by ${gap}pp; update ${source} to >= ${atLeast})`,
+    `${actual}% (requires ${percent}%; loose: required lags actual by ${gap}pp; update .covgate to >= ${atLeast})`,
   );
 }
 
