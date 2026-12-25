@@ -75,6 +75,13 @@ describe("runCovratchet", () => {
     expect(savedMinimum("a")).toBeUndefined();
   });
 
+  it("should create no file for a folder without countable lines", () => {
+    const report = "SF:a/a.ts\nLF:0\nLH:0\nend_of_record\n";
+    trackFiles({ "a/a.ts": 0 }, { "coverage/lcov.info": report });
+    runCovratchet();
+    expect(savedMinimum("a")).toBeUndefined();
+  });
+
   it("should write a minimum that covgate accepts", () => {
     const report = "SF:a/a.ts\nLF:3000\nLH:2999\nend_of_record\n";
     const files = { "coverage/lcov.info": report, "a/.covgate": "80\n" };
