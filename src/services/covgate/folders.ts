@@ -7,6 +7,7 @@ const NON_SOURCE_FILES = [
   ...TEST_FILES,
   "**/*.d.{cts,mts,ts}",
   "**/vitest.config.{cjs,cts,js,mjs,mts,ts}",
+  "vite.config.{cjs,cts,js,mjs,mts,ts}",
 ];
 
 export interface Folder {

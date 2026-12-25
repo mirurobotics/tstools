@@ -8,6 +8,6 @@ Lint and coverage tools for Miru's JavaScript and TypeScript repos.
 
 - The minimum is 80%. A repo can raise it for every folder with `min_coverage` in `tstools.json`.
 - A `.covgate` file raises it for one folder. It may sit up to 0.5 points under the real coverage.
-- Test files, `vitest.config.*` and files that start with `// Code generated ... DO NOT EDIT.` don't count. A folder with nothing to cover passes.
+- Test files, `vitest.config.*`, the root's `vite.config.*` (Vitest never measures it) and files that start with `// Code generated ... DO NOT EDIT.` don't count. A folder with nothing to cover passes.
 
 `tstools covratchet` raises `.covgate` files to the current coverage, and adds one to each folder above the minimum.
