@@ -4,26 +4,9 @@ import { parseConfig } from "./config.js";
 import { CovgateError } from "./errors.js";
 
 describe("parseConfig", () => {
-  it.each([80, 100])("should accept only a min_coverage of %d", (percent) => {
+  it.each([80, 85.5, 100])("should accept a min_coverage of %d", (percent) => {
     const text = JSON.stringify({ min_coverage: percent });
-    expect(parseConfig(text)).toEqual({
-      minCoverage: percent,
-      exempt: new Map(),
-      belowMin: new Set(),
-    });
-  });
-
-  it("should parse the exempt and listed folders", () => {
-    const text = JSON.stringify({
-      min_coverage: 85.5,
-      coverage_exempt: { "src/generated": "generated code" },
-      coverage_below_min: ["src/commands", "src/rules"],
-    });
-    expect(parseConfig(text)).toEqual({
-      minCoverage: 85.5,
-      exempt: new Map([["src/generated", "generated code"]]),
-      belowMin: new Set(["src/commands", "src/rules"]),
-    });
+    expect(parseConfig(text)).toEqual({ minCoverage: percent });
   });
 
   it.each(["", "{", "[]", "null", "80"])("should reject text %j", (text) => {
@@ -36,17 +19,6 @@ describe("parseConfig", () => {
     { min_coverage: 100.1 },
     { min_coverage: "80" },
     { min_coverage: 80, unknown: true },
-    { min_coverage: 80, coverage_exempt: [] },
-    { min_coverage: 80, coverage_exempt: { src: " " } },
-    { min_coverage: 80, coverage_exempt: { src: 1 } },
-    { min_coverage: 80, coverage_below_min: { src: 50 } },
-    { min_coverage: 80, coverage_below_min: [50] },
-    { min_coverage: 80, coverage_below_min: [" "] },
-    {
-      min_coverage: 80,
-      coverage_exempt: { src: "generated code" },
-      coverage_below_min: ["src"],
-    },
   ])("should reject config %j", (config) => {
     expect(() => parseConfig(JSON.stringify(config))).toThrow(CovgateError);
   });
