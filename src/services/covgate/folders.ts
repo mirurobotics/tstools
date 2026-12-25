@@ -3,7 +3,11 @@ import { dirname, matchesGlob } from "node:path/posix";
 import { CODE_FILES, TEST_FILES } from "../../sourcefiles.js";
 import type { FileCoverage } from "./report.js";
 
-const NON_SOURCE_FILES = [...TEST_FILES, "**/*.d.{cts,mts,ts}"];
+const NON_SOURCE_FILES = [
+  ...TEST_FILES,
+  "**/*.d.{cts,mts,ts}",
+  "**/vitest.config.{cjs,cts,js,mjs,mts,ts}",
+];
 
 export interface Folder {
   readonly name: string;
@@ -35,7 +39,7 @@ export function percentOf({ covered, total }: Folder): number {
   return total === 0 ? 0 : Math.floor((covered * 10000) / total) / 100;
 }
 
-function isSourceFile(path: string): boolean {
+export function isSourceFile(path: string): boolean {
   const undotted = path.replaceAll(/(^|\/)\.+/g, "$1");
   const isExcluded = NON_SOURCE_FILES.some((glob) =>
     matchesGlob(undotted, glob),

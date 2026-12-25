@@ -13,7 +13,9 @@ export function parseConfig(text: string): CovgateConfig {
   if (unknownKey !== undefined) {
     throw configError(`unknown key ${unknownKey}`);
   }
-  const minCoverage = fields.get("min_coverage");
+  const minCoverage = fields.has("min_coverage")
+    ? fields.get("min_coverage")
+    : LOWEST_MIN_COVERAGE;
   if (!isPercent(minCoverage, LOWEST_MIN_COVERAGE)) {
     throw configError(`min_coverage must be ${LOWEST_MIN_COVERAGE} to 100`);
   }
