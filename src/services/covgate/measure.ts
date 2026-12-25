@@ -2,7 +2,8 @@ import { basename, dirname, join } from "node:path/posix";
 
 import { CONFIG_FILE, parseConfig } from "./config.js";
 import { readIfPresent, readRequired } from "./files.js";
-import { collectFolders, type Folder } from "./folders.js";
+import { collectFolders, type Folder, isSourceFile } from "./folders.js";
+import { isGenerated } from "./generated.js";
 import { listTrackedFiles } from "./git.js";
 import { parseReport, REPORT_FILE } from "./report.js";
 import {
@@ -27,7 +28,8 @@ export function measureFolders(): Measurement {
     readRequired(REPORT_FILE, "run the tests with an lcov coverage reporter"),
   );
   const trackedFiles = listTrackedFiles();
-  const folders = collectFolders(trackedFiles, report).map((folder) => {
+  const writtenFiles = trackedFiles.filter((path) => !isGeneratedSource(path));
+  const folders = collectFolders(writtenFiles, report).map((folder) => {
     const covgateText = readIfPresent(join(folder.name, COVGATE_FILE));
     return { ...folder, requirement: requirementOf(minCoverage, covgateText) };
   });
@@ -36,6 +38,10 @@ export function measureFolders(): Measurement {
     covgateFolders: findCovgateFolders(trackedFiles),
     folders,
   };
+}
+
+function isGeneratedSource(path: string): boolean {
+  return isSourceFile(path) && isGenerated(readIfPresent(path) ?? "");
 }
 
 function findCovgateFolders(trackedFiles: string[]): Set<string> {
