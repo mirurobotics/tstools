@@ -1,4 +1,4 @@
-import type { Folder } from "./folders.js";
+import { type Folder, percentOf } from "./folders.js";
 import { REPORT_FILE } from "./report.js";
 import type { Requirement } from "./requirement.js";
 
@@ -35,8 +35,7 @@ export function judgeFolder(
   if (folder.total === 0) {
     return pass("no lines to cover");
   }
-  const actual = Math.floor((folder.covered * 10000) / folder.total) / 100;
-  return judgeScore(actual, requirement, minCoverage);
+  return judgeScore(percentOf(folder), requirement, minCoverage);
 }
 
 function judgeScore(

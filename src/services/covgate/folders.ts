@@ -31,6 +31,10 @@ export function collectFolders(
   });
 }
 
+export function percentOf({ covered, total }: Folder): number {
+  return total === 0 ? 0 : Math.floor((covered * 10000) / total) / 100;
+}
+
 function isSourceFile(path: string): boolean {
   const undotted = path.replaceAll(/(^|\/)\.+/g, "$1");
   const isExcluded = NON_SOURCE_FILES.some((glob) =>
