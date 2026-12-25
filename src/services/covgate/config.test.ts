@@ -9,23 +9,20 @@ describe("parseConfig", () => {
     expect(parseConfig(text)).toEqual({
       minCoverage: percent,
       exempt: new Map(),
-      belowMin: new Map(),
+      belowMin: new Set(),
     });
   });
 
-  it("should parse both coverage maps", () => {
+  it("should parse the exempt and listed folders", () => {
     const text = JSON.stringify({
       min_coverage: 85.5,
       coverage_exempt: { "src/generated": "generated code" },
-      coverage_below_min: { "src/commands": 0, "src/rules": 85.4 },
+      coverage_below_min: ["src/commands", "src/rules"],
     });
     expect(parseConfig(text)).toEqual({
       minCoverage: 85.5,
       exempt: new Map([["src/generated", "generated code"]]),
-      belowMin: new Map([
-        ["src/commands", 0],
-        ["src/rules", 85.4],
-      ]),
+      belowMin: new Set(["src/commands", "src/rules"]),
     });
   });
 
@@ -42,13 +39,13 @@ describe("parseConfig", () => {
     { min_coverage: 80, coverage_exempt: [] },
     { min_coverage: 80, coverage_exempt: { src: " " } },
     { min_coverage: 80, coverage_exempt: { src: 1 } },
-    { min_coverage: 80, coverage_below_min: { src: -0.1 } },
-    { min_coverage: 80, coverage_below_min: { src: 80 } },
-    { min_coverage: 80, coverage_below_min: { src: "50" } },
+    { min_coverage: 80, coverage_below_min: { src: 50 } },
+    { min_coverage: 80, coverage_below_min: [50] },
+    { min_coverage: 80, coverage_below_min: [" "] },
     {
       min_coverage: 80,
       coverage_exempt: { src: "generated code" },
-      coverage_below_min: { src: 50 },
+      coverage_below_min: ["src"],
     },
   ])("should reject config %j", (config) => {
     expect(() => parseConfig(JSON.stringify(config))).toThrow(CovgateError);
