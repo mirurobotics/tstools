@@ -1,3 +1,4 @@
+import { writeLine } from "../../output.js";
 import { runEslint, runPrettier, runTsc } from "./external.js";
 
 export class LintError extends Error {}
@@ -15,7 +16,7 @@ export function runLint(opts: LintOptions): void {
   ];
   const failures: string[] = [];
   for (const step of steps) {
-    write(`Running ${step.name}...`);
+    writeLine(`Running ${step.name}...`);
     if (!step.run()) {
       failures.push(step.name);
     }
@@ -23,9 +24,5 @@ export function runLint(opts: LintOptions): void {
   if (failures.length > 0) {
     throw new LintError(`lint failed: ${failures.join(", ")}`);
   }
-  write("Lint complete");
-}
-
-function write(message: string): void {
-  process.stdout.write(`${message}\n`);
+  writeLine("Lint complete");
 }

@@ -5,9 +5,11 @@ import { readIfPresent, readRequired } from "./files.js";
 import { collectFolders, type Folder } from "./folders.js";
 import { listTrackedFiles } from "./git.js";
 import { parseReport, REPORT_FILE } from "./report.js";
-import { type Requirement, requirementOf } from "./requirement.js";
-
-export const COVGATE_FILE = ".covgate";
+import {
+  COVGATE_FILE,
+  type Requirement,
+  requirementOf,
+} from "./requirement.js";
 
 export interface MeasuredFolder extends Folder {
   readonly requirement: Requirement;
