@@ -1,9 +1,9 @@
+import { writeLine } from "../../output.js";
 import { readBaseFloors } from "./baseline.js";
 import type { CovgateConfig } from "./config.js";
 import { CovgateError } from "./errors.js";
 import type { Folder } from "./folders.js";
 import { type MeasuredFolder, measureFolders } from "./measure.js";
-import { writeLine } from "./output.js";
 import {
   fail,
   type FolderVerdict,

@@ -3,8 +3,7 @@ import { join } from "node:path/posix";
 import { CONFIG_FILE, type CovgateConfig, parseConfig } from "./config.js";
 import { CovgateError } from "./errors.js";
 import { readFileAt } from "./git.js";
-import { COVGATE_FILE } from "./measure.js";
-import { parsePercent } from "./requirement.js";
+import { COVGATE_FILE, parsePercent } from "./requirement.js";
 
 export function readBaseFloors(
   names: ReadonlySet<string>,

@@ -1,13 +1,10 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path/posix";
 
+import { writeLine } from "../../output.js";
 import { percentOf } from "./folders.js";
-import {
-  COVGATE_FILE,
-  type MeasuredFolder,
-  measureFolders,
-} from "./measure.js";
-import { writeLine } from "./output.js";
+import { type MeasuredFolder, measureFolders } from "./measure.js";
+import { COVGATE_FILE } from "./requirement.js";
 import { judgeFolder } from "./verdict.js";
 
 export function runCovratchet(): void {

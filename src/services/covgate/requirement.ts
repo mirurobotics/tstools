@@ -1,5 +1,7 @@
 import { type CovgateConfig, isPercent } from "./config.js";
 
+export const COVGATE_FILE = ".covgate";
+
 export type Requirement =
   | { readonly kind: "exempt"; readonly reason: string }
   | { readonly kind: "invalid"; readonly problem: string }
