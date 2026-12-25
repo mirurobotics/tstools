@@ -38,7 +38,8 @@ describe("runCovratchet", () => {
     ["keep a higher file", 90, "95\n", "95\n"],
     ["keep an invalid file", 95, "70\n", "70\n"],
   ])("should %s", (_, percent, before, after) => {
-    const covgate = before === undefined ? {} : { "a/.covgate": before };
+    const covgate: Record<string, string> =
+      before === undefined ? {} : { "a/.covgate": before };
     trackFiles({ "a/a.ts": percent }, covgate);
     runCovratchet();
     expect(savedMinimum("a")).toBe(after);
