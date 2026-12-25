@@ -1,6 +1,6 @@
 import { basename, dirname, join } from "node:path/posix";
 
-import { CONFIG_FILE, type CovgateConfig, parseConfig } from "./config.js";
+import { CONFIG_FILE, parseConfig } from "./config.js";
 import { readIfPresent, readRequired } from "./files.js";
 import { collectFolders, type Folder } from "./folders.js";
 import { listTrackedFiles } from "./git.js";
@@ -16,28 +16,26 @@ export interface MeasuredFolder extends Folder {
 }
 
 export interface Measurement {
-  readonly config: CovgateConfig;
+  readonly minCoverage: number;
   readonly covgateFolders: ReadonlySet<string>;
   readonly folders: MeasuredFolder[];
 }
 
 export function measureFolders(): Measurement {
-  const config = parseConfig(
-    readRequired(CONFIG_FILE, "add one that sets min_coverage"),
-  );
+  const { minCoverage } = parseConfig(readIfPresent(CONFIG_FILE) ?? "{}");
   const report = parseReport(
     readRequired(REPORT_FILE, "run the tests with an lcov coverage reporter"),
   );
   const trackedFiles = listTrackedFiles();
-  const covgateFolders = findCovgateFolders(trackedFiles);
   const folders = collectFolders(trackedFiles, report).map((folder) => {
-    const covgateText = covgateFolders.has(folder.name)
-      ? readIfPresent(join(folder.name, COVGATE_FILE))
-      : undefined;
-    const requirement = requirementOf(folder.name, config, covgateText);
-    return { ...folder, requirement };
+    const covgateText = readIfPresent(join(folder.name, COVGATE_FILE));
+    return { ...folder, requirement: requirementOf(minCoverage, covgateText) };
   });
-  return { config, covgateFolders, folders };
+  return {
+    minCoverage,
+    covgateFolders: findCovgateFolders(trackedFiles),
+    folders,
+  };
 }
 
 function findCovgateFolders(trackedFiles: string[]): Set<string> {

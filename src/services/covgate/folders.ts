@@ -1,9 +1,15 @@
 import { dirname, matchesGlob } from "node:path/posix";
 
 import { CODE_FILES, TEST_FILES } from "../../sourcefiles.js";
+import { readIfPresent } from "./files.js";
+import { isGenerated } from "./generated.js";
 import type { FileCoverage } from "./report.js";
 
-const NON_SOURCE_FILES = [...TEST_FILES, "**/*.d.{cts,mts,ts}"];
+const NON_SOURCE_FILES = [
+  ...TEST_FILES,
+  "**/*.d.{cts,mts,ts}",
+  "**/vitest.config.{js,mjs,mts,ts}",
+];
 
 export interface Folder {
   readonly name: string;
@@ -16,7 +22,9 @@ export function collectFolders(
   trackedFiles: string[],
   report: FileCoverage[],
 ): Folder[] {
-  const sources = trackedFiles.filter(isSourceFile);
+  const sources = trackedFiles.filter(
+    (path) => isSourceFile(path) && !isGenerated(readIfPresent(path) ?? ""),
+  );
   const reported = new Map(report.map((file) => [file.path, file]));
   const names = new Set(sources.map((path) => dirname(path)));
   return [...names].sort().map((name) => {

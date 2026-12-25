@@ -18,11 +18,6 @@ export function trackFiles(
   execFileSync("git", ["add", "--all"]);
 }
 
-export function commitTracked(): void {
-  const author = ["-c", "user.name=test", "-c", "user.email=test@example.com"];
-  execFileSync("git", [...author, "commit", "--quiet", "--message=base"]);
-}
-
 export function writeFiles(files: Record<string, string>): void {
   for (const [path, text] of Object.entries(files)) {
     mkdirSync(dirname(path), { recursive: true });

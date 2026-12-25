@@ -8,33 +8,34 @@ import { COVGATE_FILE } from "./requirement.js";
 import { judgeFolder } from "./verdict.js";
 
 export function runCovratchet(): void {
-  const { config, folders } = measureFolders();
+  const { folders } = measureFolders();
   writeLine(`Updating ${COVGATE_FILE} files (ratchet up only)...`);
-  const raisable = folders.filter(isRaisable);
+  let updated = 0;
   for (const folder of folders) {
-    if (raisable.includes(folder)) {
+    if (isRaisable(folder)) {
       raiseMinimum(folder);
+      updated += 1;
     } else {
-      const { requirement } = folder;
-      const { detail } = judgeFolder(folder, requirement, config.minCoverage);
+      const { detail } = judgeFolder(folder, folder.requirement);
       writeLine(`─ ${folder.name}: ${detail}`);
     }
   }
-  const unchanged = folders.length - raisable.length;
-  writeLine(`Done. Updated: ${raisable.length}, Unchanged: ${unchanged}`);
+  const unchanged = folders.length - updated;
+  writeLine(`Done. Updated: ${updated}, Unchanged: ${unchanged}`);
 }
 
 function isRaisable(folder: MeasuredFolder): boolean {
   const { requirement, unreported } = folder;
-  if (requirement.kind === "exempt" || requirement.kind === "invalid") {
+  if (requirement.kind === "invalid" || unreported.length > 0) {
     return false;
   }
-  return unreported.length === 0 && percentOf(folder) > requirement.percent;
+  return percentOf(folder) > requirement.percent;
 }
 
 function raiseMinimum(folder: MeasuredFolder): void {
+  const { name, requirement } = folder;
   const actual = percentOf(folder);
-  writeFileSync(join(folder.name, COVGATE_FILE), `${actual}\n`);
-  const icon = folder.requirement.kind === "default" ? "🆕" : "⬆️";
-  writeLine(`${icon} ${folder.name}: ${actual}%`);
+  writeFileSync(join(name, COVGATE_FILE), `${actual}\n`);
+  const icon = requirement.kind === "default" ? "🆕" : "⬆️";
+  writeLine(`${icon} ${name}: ${actual}%`);
 }

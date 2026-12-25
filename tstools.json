@@ -1,6 +1,0 @@
-{
-  "min_coverage": 80,
-  "coverage_exempt": {
-    ".": "only vitest.config.ts, which sets up the test run itself"
-  }
-}
