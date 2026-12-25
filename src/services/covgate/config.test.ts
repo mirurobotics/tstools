@@ -17,14 +17,14 @@ describe("parseConfig", () => {
     const text = JSON.stringify({
       min_coverage: 85.5,
       coverage_exempt: { "src/generated": "generated code" },
-      coverage_below_min: { "src/commands": 0, "src/rules": 100 },
+      coverage_below_min: { "src/commands": 0, "src/rules": 85.4 },
     });
     expect(parseConfig(text)).toEqual({
       minCoverage: 85.5,
       exempt: new Map([["src/generated", "generated code"]]),
       belowMin: new Map([
         ["src/commands", 0],
-        ["src/rules", 100],
+        ["src/rules", 85.4],
       ]),
     });
   });
@@ -43,7 +43,7 @@ describe("parseConfig", () => {
     { min_coverage: 80, coverage_exempt: { src: " " } },
     { min_coverage: 80, coverage_exempt: { src: 1 } },
     { min_coverage: 80, coverage_below_min: { src: -0.1 } },
-    { min_coverage: 80, coverage_below_min: { src: 100.1 } },
+    { min_coverage: 80, coverage_below_min: { src: 80 } },
     { min_coverage: 80, coverage_below_min: { src: "50" } },
     {
       min_coverage: 80,
