@@ -41,12 +41,8 @@ function judgeStaleFolders(
   const raised = trackedFiles
     .filter((path) => basename(path) === ".covgate")
     .map((path) => dirname(path));
-  const configured = [
-    ...config.exempt.keys(),
-    ...config.belowMin.keys(),
-    ...raised,
-  ];
-  return configured
+  const keys = [...config.exempt.keys(), ...config.belowMin.keys(), ...raised];
+  return keys
     .filter((name) => !names.has(name))
     .map((name) => ({
       name,
