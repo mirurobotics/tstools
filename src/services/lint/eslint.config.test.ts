@@ -41,6 +41,11 @@ describe("shipped ESLint config", () => {
       ["no-restricted-imports"],
     ],
     ["src/main.ts", "process.exitCode = 1;", []],
+    [
+      "src/main.ts",
+      'import process from "node:process";\n\nprocess.exitCode = 1;',
+      [],
+    ],
     ["src/app.test.ts", "process.exit(1);", []],
     ["src/app.test.ts", 'import { exit } from "process";\n\nexit(1);', []],
   ])("should lint %s: %s as %j", async (filePath, code, expected) => {

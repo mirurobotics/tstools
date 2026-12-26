@@ -66,7 +66,7 @@ export default defineConfig(
         ...["node:process", "process"].map((name) => ({
           name,
           importNames: PROGRAM_EXITS,
-          message: PROGRAM_EXIT_MESSAGE,
+          message: `Import process as the default. ${PROGRAM_EXIT_MESSAGE}`,
         })),
       ],
       "@typescript-eslint/consistent-type-assertions": [
