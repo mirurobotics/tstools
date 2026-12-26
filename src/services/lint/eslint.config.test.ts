@@ -25,6 +25,28 @@ describe("shipped ESLint config", () => {
     expect(await ruleIds(filePath, "console.log(1);")).toEqual(expected);
   });
 
+  it.each([
+    ["src/app.ts", "process.exit(1);", ["no-restricted-properties"]],
+    ["src/app.ts", "process.abort();", ["no-restricted-properties"]],
+    ["src/main.ts", "process.exit(1);", ["no-restricted-properties"]],
+    ["scripts/run.mjs", "process.exit(1);", ["no-restricted-properties"]],
+    [
+      "src/app.ts",
+      'import { exit } from "node:process";\n\nexit(1);',
+      ["no-restricted-imports"],
+    ],
+    [
+      "src/app.ts",
+      'import { abort } from "process";\n\nabort();',
+      ["no-restricted-imports"],
+    ],
+    ["src/main.ts", "process.exitCode = 1;", []],
+    ["src/app.test.ts", "process.exit(1);", []],
+    ["src/app.test.ts", 'import { exit } from "process";\n\nexit(1);', []],
+  ])("should lint %s: %s as %j", async (filePath, code, expected) => {
+    expect(await ruleIds(filePath, code)).toEqual(expected);
+  });
+
   it("should allow a test fixture to call its use callback", async () => {
     const code = "test.extend({ db: async ({}, use) => { await use(1); } });";
     expect(await hookRuleIds("src/db.test.ts", code)).toEqual([]);
