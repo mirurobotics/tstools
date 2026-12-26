@@ -18,6 +18,10 @@ const IMPORT_GROUPS = [
   ["^", "^\\."],
 ];
 
+const PROGRAM_EXITS = ["exit", "abort"];
+const PROGRAM_EXIT_MESSAGE =
+  "Set process.exitCode and let the program finish, or throw.";
+
 export default defineConfig(
   globalIgnores(["dist/", "coverage/"]),
   js.configs.recommended,
@@ -49,6 +53,22 @@ export default defineConfig(
       "no-throw-literal": "error",
       "@typescript-eslint/max-params": ["error", { max: 6 }],
       "no-console": "error",
+      "no-restricted-properties": [
+        "error",
+        ...PROGRAM_EXITS.map((property) => ({
+          object: "process",
+          property,
+          message: PROGRAM_EXIT_MESSAGE,
+        })),
+      ],
+      "no-restricted-imports": [
+        "error",
+        ...["node:process", "process"].map((name) => ({
+          name,
+          importNames: PROGRAM_EXITS,
+          message: `Import process as the default. ${PROGRAM_EXIT_MESSAGE}`,
+        })),
+      ],
       "@typescript-eslint/consistent-type-assertions": [
         "error",
         { assertionStyle: "never" },
@@ -61,6 +81,8 @@ export default defineConfig(
     rules: {
       "@typescript-eslint/consistent-type-assertions": "off",
       "@typescript-eslint/no-non-null-assertion": "off",
+      "no-restricted-imports": "off",
+      "no-restricted-properties": "off",
       "react-hooks/rules-of-hooks": "off",
     },
   },
